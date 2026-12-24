@@ -4,12 +4,12 @@
    Copy 0 of round 0 is always the drawing itself, exactly where it was drawn. */
 import{TAU,clamp,lerp,ease,dist}from'./math.js';
 import{rdp,isClosed}from'./sketch.js';
-import{pos,turnBy,phi,period,SEEDS,FLY}from'./motion.js';
+import{pos,growth,turnBy,phi,period,SEEDS,FLY}from'./motion.js';
 
 const sweep=(P,i,n,A)=>{const p=ease(P*(n+1.5)-i*1);return i?{on:p>0,r:lerp((i-1)*A,i*A,p)}:{on:true,r:0}};
 export function bloom(k,w,h,U,run){
  const{S,P,z}=run;
- const n=S.n,A=TAU/n,g=1.16+1.5*pos(S)**1.5,cor=Math.hypot(w,h)/2,tw=turnBy(S),out=[];
+ const n=S.n,A=TAU/n,g=growth(S),cor=Math.hypot(w,h)/2,tw=turnBy(S),out=[];
  const up=clamp(Math.ceil(Math.log(cor*(S.pen==='fill'?1.8:1.35)/(k.R*U))/Math.log(g)),0,40),dn=clamp(Math.ceil(Math.log(k.R*U/4)/Math.log(g)),0,40);
  run.N=1+Math.max(up,dn);
  const whole=Math.floor(z),part=z-whole;

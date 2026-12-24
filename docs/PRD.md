@@ -137,7 +137,7 @@ Two rainbows and eleven themes from the Awry card system: Blue, Green, Teal, Vio
 
 - **Soft rainbow** is built from the card system's own accents. **True rainbow** is the bright spectrum, red to violet.
 - **How many colors:** one, two, or all of them blended.
-- **What changes the color:** each copy, each round, or distance from the center.
+- **What changes the color:** each copy, each round, distance from the center, or copy and round together. The last one is newer than the prototype. It sends the hues around the petals and turns them a step with every ring, like the app icon.
 - Mix colors in OKLab so blends stay clean.
 
 Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
@@ -169,7 +169,7 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 ## 10. Web app
 
 - **Address (default):** `thallo.awrylabs.com`, matching `wopr.` and `tyche.`
-- **Repository:** `rhoekstr/thallo`, one private repository for both apps. GitHub Pages publishes only `web/`, which Robert's GitHub Pro plan allows from a private repository.
+- **Repository:** `rhoekstr/thallo`, one private repository for both apps. GitHub Pages publishes only `web/`, which Robert's GitHub Pro plan allows from a private repository. `.github/workflows/publish.yml` does it after the tests pass.
 - **Built with (default):** plain HTML, CSS and JavaScript modules with no build step, matching awrylabs.com. The only outside code is `gifenc` (MIT), kept in the repository.
 - **Offline:** a manifest and service worker, so it installs to a home screen and works with no connection.
 - **Browsers:** current Safari on iPhone, iPad and Mac, plus current Chrome, Edge and Firefox.
@@ -256,4 +256,4 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 1. ~~Is option A right for the iPhone engine?~~ Yes.
 2. Is `thallo.awrylabs.com` the right address?
 3. ~~Should the code be public, like Kindling and WOPR, or private, like Morass?~~ Private.
-4. What should the icon be? **(default)** The rotate-and-grow shape in true rainbow on the dark Slate ground.
+4. ~~What should the icon be?~~ Eight outlined petals, each its own hue, on the dark Slate ground (`web/icons/icon.svg`).

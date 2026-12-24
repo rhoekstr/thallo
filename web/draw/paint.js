@@ -12,7 +12,7 @@ export function paint(ctx,run,w,h,px,layer=shared){
   if(raw>0){g.setTransform(sc.U*px,0,0,sc.U*px,X,Y);g.globalAlpha=raw;g.strokeStyle=sc.col([0,0,0,0,0,0]);g.lineWidth=sc.lw/sc.U;g.stroke(new Path2D(sc.k.all));g.globalAlpha=1-raw}
   g.setTransform(px,0,0,px,X,Y);const sp=sc.edges.spin;if(sp?.a){g.translate(sp.x,sp.y);g.rotate(sp.a);g.translate(-sp.x,-sp.y)}
   if(sc.fill){g.beginPath();g.moveTo(segs[0][0],segs[0][1]);for(const s of segs)g.lineTo(s[2],s[3]);g.fillStyle=sc.far?'rgba(255,255,255,.3)':t[3];g.fill('evenodd')}
-  const key=sc.far?0:S.by==='copy'?4:5;if(segs.key!==key){segs.key=key;const by=segs.by=new Map();for(const s of segs){const c=key?s[key]:0;let p=by.get(c);if(!p)by.set(c,p={p:new Path2D,s,x:NaN,y:NaN});if(p.x!==s[0]||p.y!==s[1])p.p.moveTo(s[0],s[1]);p.p.lineTo(s[2],s[3]);p.x=s[2];p.y=s[3]}}
+  const key=sc.far?0:S.by==='copy'?4:S.by==='both'?6:5;if(segs.key!==key){segs.key=key;const by=segs.by=new Map();for(const s of segs){const c=key===6?s[4]*99+s[5]:key?s[key]:0;let p=by.get(c);if(!p)by.set(c,p={p:new Path2D,s,x:NaN,y:NaN});if(p.x!==s[0]||p.y!==s[1])p.p.moveTo(s[0],s[1]);p.p.lineTo(s[2],s[3]);p.x=s[2];p.y=s[3]}}
   g.lineWidth=sc.lw;for(const p of segs.by.values()){g.strokeStyle=sc.col(p.s);g.stroke(p.p)}g.globalAlpha=1
  }else if(sc.curves){g.setTransform(px,0,0,px,X,Y);
   for(const c of sc.curves){g.globalAlpha=c.a;g.lineWidth=c.lw;const run=want=>{g.beginPath();let some=false;for(const l of c.L)if(want===undefined||!!l.closed===want){some=true;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}return some};

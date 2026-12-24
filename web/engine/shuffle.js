@@ -10,5 +10,5 @@ export function shuffle(S,random=Math.random){
   size:{...S.size,[mode]:mode==='edges'?any([.4,.6,.8]):mode==='branches'?R01(.5,.8):R01(.25,.7)},
   tw:{...S.tw,[mode]:mode==='branches'?R01(.1,.4):mode==='sunflower'||mode==='dragon'?any([0,0,0,R01(0,1)]):any([0,.25,.5,.5,R01(0,1)])},
   theme:any(Object.keys(THEMES)),rain:any([false,false,false,true,'full']),ground:any(['dark','dark','light']),
-  mix:any(['blend','blend','two']),by:any(['copy','round','round','distance']),pen:any(['thin','mid','mid','mid','bold','fill'])}}
+  mix:any(['blend','blend','two']),by:any(['copy','round','round','distance','both']),pen:any(['thin','mid','mid','mid','bold','fill'])}}
 export const starter=(all,random=Math.random)=>all[Math.floor(random()*all.length)];

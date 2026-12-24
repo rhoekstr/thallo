@@ -1,5 +1,6 @@
 /* The split engine against the frozen prototype itself: thousands of random looks, drawings and moments must match exactly.
-   Retire this file the first time the math is changed on purpose. The fixtures stay. */
+   Color by copy and round came later, so it is left out here and checked by the fixtures.
+   Retire this file the first time the old math is changed on purpose. The fixtures stay. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ const same=(a,b,what)=>{if(a!==b){let i=0;while(a[i]===b[i])i++;assert.fail(`${w
 
 test('shared values',()=>{
  for(const k in old.THEMES)assert.deepEqual({...THEMES[k],l:THEMES[k].l??null},{...old.THEMES[k],l:old.THEMES[k].l??null});
- assert.deepEqual(NAME,old.NAME);assert.deepEqual(base,old.base);same(JSON.stringify([STARTS,HINT]),JSON.stringify([old.STARTS,old.HINT]),'shapes') /* as text, since JSON has no negative zero */});
+ const{both,...names}=NAME;assert.equal(both,'Color by copy and round');assert.deepEqual(names,old.NAME);assert.deepEqual(base,old.base);same(JSON.stringify([STARTS,HINT]),JSON.stringify([old.STARTS,old.HINT]),'shapes') /* as text, since JSON has no negative zero */});
 
 for(const mode of ORDER)test(mode,()=>{
  for(let i=0;i<60;i++){

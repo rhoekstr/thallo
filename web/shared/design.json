@@ -28,7 +28,8 @@
   "by": {
    "copy": "Color by copy",
    "round": "Color by round",
-   "distance": "Color by distance"
+   "distance": "Color by distance",
+   "both": "Color by copy and round"
   }
  },
  "pens": {

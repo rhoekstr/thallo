@@ -48,7 +48,7 @@ $('gif').addEventListener('click',async e=>{const b=e.currentTarget;if(making||!
   const S={...JSON.parse(lookOf(A.S)),strokes:A.S.strokes,id:A.S.id},layer={c:null},loop=loopLength(S);
   const shot=z=>paint(x,finished({S,live:null,z},w,h),w,h,d,layer),pix=()=>x.getImageData(0,0,c.width,c.height).data,frames=clamp(Math.round(loop/TIMING.roundsPerSecond*1000/60),24,200);
   /* colors: one shared set, taken from two moments in the loop */
-  shot(0);const a=pix();shot(loop*.37);const y=pix(),both=new Uint8ClampedArray(a.length+y.length);both.set(a);both.set(y,a.length);const pal=quantize(both,S.by==='distance'||S.pen==='fill'?160:96,{format:'rgb565'}).slice(0,255);
+  shot(0);const a=pix();shot(loop*.37);const y=pix(),both=new Uint8ClampedArray(a.length+y.length);both.set(a);both.set(y,a.length);const pal=quantize(both,S.by==='distance'||S.by==='both'||S.pen==='fill'?160:96,{format:'rgb565'}).slice(0,255);
   const g0=rgb(tokens(S)[0]).map(v=>Math.round(v*255));let near=0,bd=1e9;pal.forEach((q,i)=>{const v=(q[0]-g0[0])**2+(q[1]-g0[1])**2+(q[2]-g0[2])**2;if(v<bd){bd=v;near=i}});pal[near]=g0;const CLEAR=pal.length;pal.push([0,0,0]);const map=pal.slice(0,CLEAR);
   const gif=GIFEncoder();let prevI=null;
   const turns=['kaleido','shrink','branches'].includes(S.mode),FADE=10,under=document.createElement('canvas');under.width=c.width;under.height=c.height;

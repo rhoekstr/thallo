@@ -68,11 +68,13 @@ A copy's transform is translate, then rotate, then scale, then mirror x when `f`
 
 To keep colors looping, copies in turning styles take the color of the **place** they pass through, not a color of their own (`through`). Bloom colored by round is the exception: rounds keep their colors, so its loop runs 7 rounds for a rainbow, 6 for a theme and 2 for two colors.
 
+**Color by copy and round** (`both`) is newer than the prototype. The hue goes once around the copies (twice for 12) and steps back by one color each round. Like `through`, it colors the place and not the copy, so no loop gets longer. In the bloom, round q also adds its own turn, q × twist, which makes the hue follow the angle on screen. With two colors, copies and rounds alternate like a checkerboard. The dragon has no rounds to step through, so it runs three rainbows along its body.
+
 **Color by distance** draws the art as a mask over one radial gradient.
 
 ## Checking a port
 
-`fixtures/scenes.json` holds 36 scenes: nine styles, two screen sizes, and two sets of options. Each has four moments: `drawn`, `growing`, `grown` and `moving`.
+`fixtures/scenes.json` holds 54 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`.
 
 - `strokes` is the input drawing. `sketch` holds the measurements it should give.
 - Shared options are at the top of the file: `defaults` for size and twist, Slate, dark ground, true rainbow, medium line. Each scene adds its own style, copies, `colorBy` and `mix`.

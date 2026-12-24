@@ -2,6 +2,7 @@
 import{TAU}from'./math.js';
 
 export const pos=S=>S.size[S.mode];
+export const growth=S=>1.16+1.5*pos(S)**1.5; /* how much bigger each round of the bloom is than the last */
 export const turnBy=S=>S.tw[S.mode]*TAU/S.n;
 /* Moving: the bloom zooms and winds forever, the others turn. After one period the shape is exactly where it began, so it can loop */
 const RATE={kaleido:.35,shrink:.25,edges:.25,branches:.25};

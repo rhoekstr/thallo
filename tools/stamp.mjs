@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 
 const WEB=fileURLToPath(new URL('../web/',import.meta.url)),SW=path.join(WEB,'sw.js');
-const SKIP=/(^|\/)\.|^sw\.js$|^CNAME$|LICENSE/;
+const SKIP=/(^|\/)\.|^sw\.js$|^share\.png$|LICENSE/;
 
 export function stamped(){
  const files=fs.readdirSync(WEB,{recursive:true}).map(f=>f.split(path.sep).join('/')).filter(f=>!SKIP.test(f)&&fs.statSync(path.join(WEB,f)).isFile()).sort();
