@@ -1,0 +1,147 @@
+{
+ "about": "Values both apps share. The web app imports this file and the iPhone app will bundle it, so change them here only. Theme colors run: ground, surface, border, pill, accent, text, strong text. Times are in milliseconds.",
+ "styles": ["bloom", "kaleido", "shrink", "edges", "disk", "sunflower", "whirl", "dragon", "branches"],
+ "copies": [3, 4, 5, 6, 8, 12],
+ "names": {
+  "styles": {
+   "bloom": "Rotate and grow",
+   "kaleido": "Kaleidoscope",
+   "shrink": "Shrinking copies",
+   "edges": "Edge of edges",
+   "disk": "Infinite disk",
+   "sunflower": "Sunflower",
+   "whirl": "Two whirlpools",
+   "dragon": "Paper dragon",
+   "branches": "Branches"
+  },
+  "pens": {
+   "thin": "Thin line",
+   "mid": "Medium line",
+   "bold": "Bold line",
+   "fill": "Filled"
+  },
+  "mix": {
+   "one": "One color",
+   "two": "Two colors",
+   "blend": "All the colors"
+  },
+  "by": {
+   "copy": "Color by copy",
+   "round": "Color by round",
+   "distance": "Color by distance"
+  }
+ },
+ "pens": {
+  "thin": 1.6,
+  "mid": 3.2,
+  "bold": 7,
+  "fill": 3
+ },
+ "defaults": {
+  "mode": "bloom",
+  "n": 8,
+  "size": {
+   "bloom": 0.4535,
+   "kaleido": 0.4,
+   "shrink": 0.4333,
+   "edges": 0.6,
+   "disk": 0.5,
+   "sunflower": 0.5,
+   "whirl": 0.5,
+   "branches": 0.67,
+   "dragon": 0.5
+  },
+  "tw": {
+   "bloom": 0.5,
+   "kaleido": 0,
+   "shrink": 0,
+   "edges": 0,
+   "disk": 0,
+   "sunflower": 0,
+   "whirl": 0.42,
+   "branches": 0.16,
+   "dragon": 0
+  },
+  "theme": "slate",
+  "rain": true,
+  "ground": "dark",
+  "mix": "blend",
+  "by": "round",
+  "pen": "mid"
+ },
+ "timing": {
+  "pause": 2000,
+  "rest": 1500,
+  "roundsPerSecond": 0.45,
+  "growth": 9500,
+  "roundMin": 480,
+  "roundMax": 1150,
+  "firstRoundSlower": 2.2,
+  "replayFaster": 1.7,
+  "hint": 3600
+ },
+ "history": {
+  "steps": 200,
+  "looks": 80
+ },
+ "rainbow": ["rose", "morass", "amber", "green", "teal", "blue", "violet"],
+ "spectrum": {
+  "dark": ["#ff2b2b", "#ff8a00", "#ffe600", "#1fd12f", "#00b7ff", "#4250ff", "#a82bff"],
+  "light": ["#e6001f", "#f57600", "#e8b800", "#0a9d2a", "#0091d6", "#2a36e0", "#8a12d8"]
+ },
+ "themes": {
+  "blue": {
+   "name": "Blue",
+   "dark": ["#0A2C4A", "#0C3454", "#3F7BB3", "#123E68", "#5A9CD6", "#AACFE8", "#D4E8F9"],
+   "light": ["#E6F1FB", "#D4E8F9", "#85B7EB", "#B5D4F4", "#378ADD", "#0C447C", "#042C53"]
+  },
+  "green": {
+   "name": "Green",
+   "dark": ["#0B3B2D", "#0E4738", "#2E9475", "#155844", "#4FBE9A", "#9FD6BF", "#CDEBDE"],
+   "light": ["#E1F5EE", "#CDEBDE", "#5FC2A1", "#A9DDC8", "#1D9E75", "#0B5C42", "#04342C"]
+  },
+  "teal": {
+   "name": "Teal",
+   "dark": ["#08302B", "#0A3C36", "#328A81", "#12504A", "#4FB8AC", "#9DD4CE", "#C5E8E4"],
+   "light": ["#DEF4F1", "#C0E8E2", "#5FB5AA", "#9FD8CF", "#0E8A80", "#0B5F58", "#053530"]
+  },
+  "violet": {
+   "name": "Violet",
+   "dark": ["#1C1530", "#241B3C", "#5A4A85", "#2E2648", "#9E80E8", "#C0B0E8", "#DFD5F4"],
+   "light": ["#EFE7F7", "#E0D0F0", "#9780C8", "#C9B8E0", "#6B46C1", "#3E2986", "#231253"]
+  },
+  "rose": {
+   "name": "Rose",
+   "dark": ["#2B0F0F", "#3A1515", "#7A3030", "#4D1A1A", "#E07070", "#E5B5B5", "#F4D0D0"],
+   "light": ["#FDEDED", "#FAD4D4", "#DC8B8B", "#F4BCBC", "#B84545", "#7A2020", "#4A0D0D"]
+  },
+  "morass": {
+   "name": "Morass",
+   "dark": ["#241D12", "#31281A", "#6E5734", "#3B3020", "#D08A5E", "#D7C7A8", "#F0E8D7"],
+   "light": ["#F3E7CF", "#E9D9BB", "#CBA274", "#E2D0AC", "#B5532A", "#6E4A2C", "#46301A"]
+  },
+  "amber": {
+   "name": "Amber",
+   "dark": ["#2B1F0B", "#3A2B10", "#806335", "#4D3A18", "#E0B35C", "#D4B880", "#F5D89A"],
+   "light": ["#FEF3DC", "#FAE6BC", "#D9A84C", "#F5D89A", "#B8862B", "#6B4C14", "#4A3408"]
+  },
+  "scholar": {
+   "name": "Scholar",
+   "dark": ["#0e1525", "#1a2540", "#4a5870", "#233354", "#e4c46a", "#b8b395", "#f0ebdd"],
+   "light": ["#faf7f0", "#f0ebdd", "#c9bfa3", "#e4dcc3", "#b8860b", "#5a5340", "#1a2845"]
+  },
+  "slate": {
+   "name": "Slate",
+   "dark": ["#171B22", "#1F242D", "#4A5565", "#272D38", "#8A9AB0", "#B0BACA", "#D4DBE8"],
+   "light": ["#EBEEF3", "#D6DBE4", "#8D97A8", "#BCC4D1", "#4A5A75", "#2F3A4C", "#1A212E"]
+  },
+  "neon": {
+   "name": "Neon",
+   "dark": ["#1A0633", "#2A0B52", "#B026FF", "#4D1494", "#FF10F0", "#F0E6FF", "#FFFFFF"]
+  },
+  "phosphor": {
+   "name": "Phosphor",
+   "dark": ["#000900", "#001a08", "#00aa30", "#002b10", "#00ff41", "#a8eeb4", "#00ff41"]
+  }
+ }
+}

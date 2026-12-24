@@ -169,7 +169,7 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 ## 10. Web app
 
 - **Address (default):** `thallo.awrylabs.com`, matching `wopr.` and `tyche.`
-- **Repository (default):** `rhoekstr/thallo`, hosted on GitHub Pages.
+- **Repository:** `rhoekstr/thallo`, one private repository for both apps. GitHub Pages publishes only `web/`, which Robert's GitHub Pro plan allows from a private repository.
 - **Built with (default):** plain HTML, CSS and JavaScript modules with no build step, matching awrylabs.com. The only outside code is `gifenc` (MIT), kept in the repository.
 - **Offline:** a manifest and service worker, so it installs to a home screen and works with no connection.
 - **Browsers:** current Safari on iPhone, iPad and Mac, plus current Chrome, Edge and Firefox.
@@ -187,13 +187,15 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 
 ### Decision: how the iPhone app gets its engine
 
+**Decided December 24, 2026: option A.** The web app stays JavaScript and is built first, then the engine is ported to native Swift. Share what is not code: `web/shared/` holds the themes, defaults, timing, names and starter shapes for both apps, and `fixtures/` holds the expected output.
+
 | Option | For | Against |
 | --- | --- | --- |
-| **A. Port the engine to Swift (default)** | Best feel and speed, no web view, fits the rest of Robert's iPhone work | Two copies of about 300 lines of math, kept in step by the fixtures |
+| **A. Port the engine to Swift (chosen)** | Best feel and speed, no web view, fits the rest of Robert's iPhone work | Two copies of about 300 lines of math, kept in step by the fixtures |
 | B. Show the web app inside a native shell | Fastest to ship, one engine | Weaker feel, harder saving, and more risk in App Store review |
 | C. One Rust engine for both | Matches the Awry Labs rule for libraries, one source of truth | Most setup, for a small app that is not a library |
 
-Go with A unless Robert chooses otherwise. If a later app needs the same engine, revisit C.
+If a later app needs the same engine, revisit C.
 
 ### Biggest technical risk: drawing speed
 
@@ -251,7 +253,7 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 
 ## 15. Open questions for Robert
 
-1. Is option A right for the iPhone engine?
+1. ~~Is option A right for the iPhone engine?~~ Yes.
 2. Is `thallo.awrylabs.com` the right address?
-3. Should the code be public, like Kindling and WOPR, or private, like Morass?
+3. ~~Should the code be public, like Kindling and WOPR, or private, like Morass?~~ Private.
 4. What should the icon be? **(default)** The rotate-and-grow shape in true rainbow on the dark Slate ground.

@@ -11,10 +11,15 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
 - `prototype/`: the working app, in two files. **Never edit it.** Copy from it.
 - `fixtures/scenes.json`: what the engine should output, for tests.
 - `reference/`: pictures of the screens.
-- `web/`: the web app goes here.
+- `web/`: the web app. No build step.
+  - `engine/`: the math. No screen or browser calls.
+  - `draw/`: turns a scene into canvas or SVG.
+  - `app/`: buttons, gestures, history and saving.
+  - `shared/`: plain data both apps use. Change themes, defaults, timing and names here only.
+- `tests/`: engine tests. Run `node --test tests/*.mjs` after any change to `web/engine/`, `web/draw/` or `web/shared/`.
 - `ios/`: the iPhone app goes here.
 
-Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving.
+Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`.
 
 ## Rules
 - Work one milestone at a time from PRD section 14. Stop after each, show the result, and wait for a go-ahead.
