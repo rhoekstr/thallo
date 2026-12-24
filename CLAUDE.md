@@ -20,7 +20,9 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
 - `tools/stamp.mjs`: updates that list. Run `node tools/stamp.mjs` after any change in `web/`, or people keep the old version. A test fails if you forget.
 - `tests/`: Run `node --test tests/*.mjs` after any change in `web/`.
 - `.github/workflows/publish.yml`: runs the tests, then publishes `web/` to GitHub Pages. Once Pages is on, **a push to `main` that touches `web/` goes live.**
-- `ios/`: the iPhone app goes here.
+- `ios/`: the iPhone app. iOS 27 or later, drawn with Metal.
+  - `ThalloEngine/`: the math in Swift. No screen calls. Run `swift test --package-path ios/ThalloEngine` after any change here, in `fixtures/` or in `web/shared/`.
+  - `SpeedTest/`: a throwaway app that times drawing. See its README.
 
 Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`. Offline use is off at `localhost` so edits show up; open http://127.0.0.1:8000 to test it.
 

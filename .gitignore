@@ -11,6 +11,11 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 build/
+.build/
+.swiftpm/
 *.ipa
 *.dSYM.zip
 *.dSYM/
+
+# Speed test scenes, 48 MB, written by ios/SpeedTest/export.mjs
+ios/SpeedTest/SpeedTest/Data/

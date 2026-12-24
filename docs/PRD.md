@@ -179,7 +179,8 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 
 ## 11. iPhone app
 
-- **Built with (default):** Swift and SwiftUI, iOS 17 or later, no outside packages.
+- **Built with (default):** Swift and SwiftUI, drawing with Metal, no outside packages.
+- **iOS version:** iOS 27 or later. Decided December 24, 2026: build for the current release and do not support older ones.
 - **iPad (default):** the same app should work on iPad, but iPhone comes first.
 - **Feel (default):** a light tap of haptics when growth starts, when a style is chosen, and when a save finishes.
 - **Orientation:** both, with the buttons moving as in section 4.
@@ -198,6 +199,10 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 If a later app needs the same engine, revisit C.
 
 ### Biggest technical risk: drawing speed
+
+**Decided December 24, 2026: Metal.** The test app is `ios/SpeedTest/`. In the simulator, on the four scenes below, Core Graphics managed 11 to 20 frames a second and SwiftUI Canvas 9 to 59, while Metal held 60. The simulator uses the Mac's processor and graphics chip, so **Metal's speed still has to be confirmed on a real iPhone**. Robert expects to be able to do that a few days after this date.
+
+The test, as first planned:
 
 Some scenes draw more than 4,000 copies in every frame. Core Graphics may not keep up. **Test this before building any interface.**
 
@@ -243,8 +248,8 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | W2 | Split it into modules, without changing behavior | The fixtures pass and screens match `reference/` |
 | W3 | Replace the Claude-only parts, add saving, offline use and an app icon | Every box in section 12 is ticked for the web |
 | W4 | Publish at the web address, and add a project page to awrylabs.com | It is live |
-| P1 | Drawing speed test on a real iPhone | Core Graphics or Metal is chosen, with numbers |
-| P2 | Port the engine to Swift | The same fixtures pass in Xcode |
+| P1 | Drawing speed test on a real iPhone | Core Graphics or Metal is chosen, with numbers. *Metal chosen from simulator numbers. The iPhone run is still to do* |
+| P2 | Port the engine to Swift | The same fixtures pass in Xcode. *Done December 24, 2026: `ios/ThalloEngine/`* |
 | P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side |
 | P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone |
 | P5 | TestFlight, then App Store | Submitted |

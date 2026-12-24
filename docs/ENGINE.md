@@ -72,6 +72,12 @@ To keep colors looping, copies in turning styles take the color of the **place**
 
 **Color by distance** draws the art as a mask over one radial gradient.
 
+## The Swift engine
+
+`ios/ThalloEngine/` is the same math as a Swift package with longer names. `P` is `growth`, `z` is `motion`, `scene` is `Engine.scene`, and `mode`, `n`, `size`, `tw`, `rain` and `by` are `style`, `copies`, `sizes`, `twists`, `rainbow` and `colorBy`. A `Look` saves under the web app's short names. `Sketch` is made once for each finished drawing. All bent points sit in one list, so a frame does not make thousands of small ones.
+
+Run its tests with `swift test --package-path ios/ThalloEngine`. They read `fixtures/` and `web/shared/` directly. Any change to the math goes into both engines.
+
 ## Checking a port
 
 `fixtures/scenes.json` holds 54 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`.
