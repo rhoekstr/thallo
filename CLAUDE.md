@@ -1,0 +1,27 @@
+# Thallo
+
+A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, then moves. Web app first, then iPhone.
+
+## Read first
+1. `docs/PRD.md`: what to build, in what order, and what is out of scope.
+2. `docs/ENGINE.md`: how the math works and how to check it.
+3. `prototype/index.html`: the working app. It is the reference for look, timing and behavior.
+
+## Folders
+- `prototype/`: the working app, in two files. **Never edit it.** Copy from it.
+- `fixtures/scenes.json`: what the engine should output, for tests.
+- `reference/`: pictures of the screens.
+- `web/`: the web app goes here.
+- `ios/`: the iPhone app goes here.
+
+Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving.
+
+## Rules
+- Work one milestone at a time from PRD section 14. Stop after each, show the result, and wait for a go-ahead.
+- Keep it simple: no server, no accounts, no trackers, no outside requests. Ask before adding any dependency.
+- Keep the engine separate from drawing and interface code, with no screen or browser calls inside it.
+- Any change to the math must pass the fixtures in both apps. If a change is meant to alter the output, say so and update the fixtures in the same commit.
+- No words on the main screen. Every control still needs a name for screen readers and hold-to-see labels.
+- Ask before adding a style, button or option. The set was chosen on purpose.
+- Do not deploy, submit to the App Store, or change web address settings without a clear yes from Robert.
+- Test on a real iPhone before calling anything done. The prototype has only been run in Chrome.

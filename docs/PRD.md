@@ -1,0 +1,257 @@
+# Thallo: product requirements
+
+**Status:** ready to build, December 24, 2026
+**Owner:** Robert Hoekstra, Awry Labs
+**Working prototype:** `prototype/index.html`. When this document and the prototype disagree on how something looks or moves, the prototype wins. When they disagree on what to build, this document wins.
+
+Items marked **(default)** were chosen while writing this, not by Robert. Follow them, and change them freely if he says so.
+
+## 1. What it is
+
+You draw something on a clear screen. A moment after you stop, it slowly grows into full-screen fractal art, rests, then starts to move. It is a toy for turning a scribble into something lovely.
+
+The name is Greek: Thallo was the goddess of spring buds, and her name comes from the word for blooming.
+
+**Build two apps:**
+1. A web app.
+2. An iPhone app, after the web app.
+
+There is no Android app. Android phones use the web app.
+
+**What matters most, in order**
+1. The drawing stays recognizable in the result.
+2. The screen stays clear. Controls are few, translucent and wordless.
+3. Growth and motion are smooth and slow enough to watch.
+4. It works offline, with no account, server or tracking.
+
+**Not in scope:** accounts, cloud sync, a gallery of other people's art, ads, purchases, sound, editing single points of a line, custom colors, a smoothing control, Android.
+
+**Price:** free.
+
+## 2. The main sequence
+
+| Step | What happens | Timing |
+| --- | --- | --- |
+| Empty | Clear screen, a small dot at the center, and a ghost finger tracing a petal | Loops every 3.6 s until the first line |
+| Draw | Lines appear under the finger. Any number of lines | Buttons fade to 12% and ignore touches |
+| Pause | A ring around the center dot fills up. Another line resets it. A finger held down pauses it | 2 s after the last line |
+| Grow | The drawing repeats one round at a time, starting exactly where it was drawn | 9.5 s divided by the number of rounds, held between 0.48 and 1.15 s a round. The first round runs 2.2 times slower. Replays run 1.7 times faster |
+| Rest | The finished piece holds still | 1.5 s |
+| Move | The piece moves until motion is turned off | 0.45 rounds a second, easing in and out |
+
+- A new line after growth has started begins a new drawing. The old one stays reachable through undo.
+- Lines added during the pause belong to the same drawing. Undo during the pause removes only the last line. Once it grows, all its lines count as one step.
+- A tap on the art grows it again.
+
+## 3. The nine styles
+
+The visible name appears only as a label (section 5). `docs/ENGINE.md` has the math.
+
+| Key | Label | What it does | How it moves |
+| --- | --- | --- | --- |
+| `bloom` | Rotate and grow (the default) | Copies turn around the center, each round bigger than the last | Zooms and winds outward forever |
+| `kaleido` | Kaleidoscope | Mirrored copies of one size, tiled across the screen | Copies turn against their mirrors |
+| `shrink` | Shrinking copies | A smaller ring of copies grows from every tip | Every ring turns |
+| `edges` | Edge of edges | The longest line, simplified, replaces each of its own pieces, like a Koch snowflake | Turns |
+| `disk` | Infinite disk | Equal tiles on a curved plane, shrinking forever toward the rim | Flies from tile to tile |
+| `sunflower` | Sunflower | Each copy turns by the golden angle and moves outward | Seeds push out from the middle |
+| `whirl` | Two whirlpools | Rows of copies wind out of one point and into another | Flows from one to the other |
+| `dragon` | Paper dragon | Copies join end to end along a folded-paper curve | Folds open and close a little, and color runs along it |
+| `branches` | Branches | Copies fork outward from the center in every direction | Turns and sways |
+
+**Do not add** ribbon, ripples, bubbles or patchwork. Robert looked at all four and left them out.
+
+**Defaults**
+- Size starts on the golden ratio: each bloom round is 1.618 times the last. Shrinking copies are 0.382 of their parent, the smaller golden share, because 0.618 turned into a solid ball.
+- 8 copies, medium line, soft rainbow, color by round, dark Slate ground, motion on.
+
+## 4. Controls
+
+### Where the buttons go
+
+Buttons run along the **long side** of the screen.
+
+| Screen | Buttons | Menus open |
+| --- | --- | --- |
+| Phone or tablet held upright | Down the left side, centered | To the right |
+| Phone on its side, or a desktop | Along the bottom, centered | Upward |
+
+On the web, use the left side when the window is taller than it is wide **and** either the pointer is coarse or the window is under 560 px wide. Recheck whenever the size changes. The iPhone app follows the same rule on rotation and respects the safe area.
+
+### The buttons, in order
+
+| Button | Shape | What it does |
+| --- | --- | --- |
+| History | Clock with a back arrow | Menu: undo, redo, reset, and a strip of pictures |
+| Colors | Three overlapping circles in the current colors | Menu: palettes, how many colors, what changes the color, light or dark |
+| Repeat style | The current style's shape | Menu: nine styles, and 3, 4, 5, 6, 8 or 12 copies |
+| See every style | Nine small squares | Shows all nine at once (section 6) |
+| Line style | A squiggle at the current weight | Menu: thin, medium, bold, filled |
+| Motion | A pinwheel that spins while motion is on | Turns motion on or off. Off eases to a stop and holds that frame |
+| Shuffle | A fanned hand of cards | Changes everything but the drawing. With no drawing, uses a starter shape |
+| Save | Arrow into a tray | Menu: photo, animated GIF, SVG |
+
+### Rules for menus
+- A menu opens beside its own button, and **one outline wraps the button and menu together**.
+- Only one menu is open at a time.
+- Pressing anything outside the open menu closes it. A tap on the art then does nothing else. A drag on the art closes the menu **and** draws. A tap on a tile in the all-styles view only closes the menu.
+- Choices inside a menu leave it open, so people can keep trying things.
+- Buttons fade to 30% while a piece is growing but still work.
+
+### Gestures
+
+| Gesture | Result |
+| --- | --- |
+| Drag | Draw |
+| Tap the art | Grow it again |
+| Pinch | Size |
+| Turn two fingers | Twist |
+| Scroll, or Shift and scroll (web) | Size, or twist |
+| Drag the ring | Distance is size, angle is twist. The ring shows only while the repeat menu is open, and always sits clear of the menu |
+| Command or Control Z, with Shift to redo (web) | Undo or redo |
+| Escape (web) | Close the menu, or leave the all-styles view |
+
+Size and twist are remembered separately for each style.
+
+## 5. No words on screen
+
+Nothing on the main screen uses words. Names appear only as labels:
+- **Mouse:** rest on a button for 0.45 s.
+- **Touch:** hold for 0.42 s. A hold shows the name and does **not** press the button. The label stays 0.9 s after the finger lifts.
+- **Keyboard and screen readers:** every control has a proper name, and focus shows the label.
+
+## 6. See every style
+
+- Shows the current drawing in all nine styles, in a 3 by 3 grid, all moving.
+- Each tile is a small copy of the whole screen, in the screen's own proportions. Tapping one **zooms the camera into that tile** in half a second until it fills the screen, with no jump.
+- Opening it zooms out from the current style. Pressing the button again, or Escape, zooms back in.
+- Lines are drawn twice as heavy in the tiles so they read when small, easing back to normal during the zoom.
+- Colors, copies, line style, motion and shuffle all work here and change every tile.
+- Choosing a style from the repeat menu flies into it.
+- Saving a photo here saves the whole sheet. GIF and SVG are off.
+- The button is off until something is drawn.
+
+## 7. Color
+
+Two rainbows and eleven themes from the Awry card system: Blue, Green, Teal, Violet, Rose, Morass, Amber, Scholar, Slate, Neon and Phosphor. All but Neon and Phosphor have a light and a dark version. The whole interface takes on the theme's colors.
+
+- **Soft rainbow** is built from the card system's own accents. **True rainbow** is the bright spectrum, red to violet.
+- **How many colors:** one, two, or all of them blended.
+- **What changes the color:** each copy, each round, or distance from the center.
+- Mix colors in OKLab so blends stay clean.
+
+Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
+
+## 8. History
+
+- **Undo and redo** walk one line of steps across every drawing, up to 200.
+- **The strip** shows a small picture of every look tried on the current drawing, oldest first, up to 80. Tapping one brings it back. Changing an old one never removes newer pictures from the strip.
+- **Reset** returns every option to its default and keeps the drawing. It can be undone.
+- A new drawing starts its own strip. Undo returns to earlier drawings with their strips intact.
+- All of it survives closing the app.
+
+## 9. Saving
+
+| Format | What it holds | Notes |
+| --- | --- | --- |
+| Photo (JPEG) | What is on screen now, without buttons | Long side about 2,800 px, quality 0.94 |
+| Animated GIF | One full cycle of the motion, **not** the growth | Loops with no visible jump. Long side up to 680 px, 60 ms a frame, 24 to 200 frames |
+| SVG | The current frame | Small and clean: reuse one path where copies allow, join straight runs, drop doubled lines |
+
+- Progress on the GIF shows as a fill sweeping around its button.
+- Success glows and failure shakes. Announce both to screen readers.
+- Prototype GIFs ran from 2 to 8 MB. The rainbow bloom is the largest because its colors take seven rounds to repeat.
+
+**Web:** offer the file through the system share sheet when `navigator.canShare({files})` allows it, otherwise download it. If neither works, show the picture full screen to press and hold. Safari has [dropped its save-to-Photos option for images before](https://developer.apple.com/forums/thread/729782), so check this on a real iPhone.
+
+**iPhone:** save photos and GIFs straight to Photos with add-only permission, and offer the share sheet for all three.
+
+## 10. Web app
+
+- **Address (default):** `thallo.awrylabs.com`, matching `wopr.` and `tyche.`
+- **Repository (default):** `rhoekstr/thallo`, hosted on GitHub Pages.
+- **Built with (default):** plain HTML, CSS and JavaScript modules with no build step, matching awrylabs.com. The only outside code is `gifenc` (MIT), kept in the repository.
+- **Offline:** a manifest and service worker, so it installs to a home screen and works with no connection.
+- **Browsers:** current Safari on iPhone, iPad and Mac, plus current Chrome, Edge and Firefox.
+- **No trackers, analytics, cookies or outside requests.**
+
+**Remove what only works inside Claude.** The prototype calls `window.claude` for saving files (`downloads`) and for surviving updates (`hot`). Replace the first with section 9 and delete the second.
+
+## 11. iPhone app
+
+- **Built with (default):** Swift and SwiftUI, iOS 17 or later, no outside packages.
+- **iPad (default):** the same app should work on iPad, but iPhone comes first.
+- **Feel (default):** a light tap of haptics when growth starts, when a style is chosen, and when a save finishes.
+- **Orientation:** both, with the buttons moving as in section 4.
+- **Storage:** on the device only.
+
+### Decision: how the iPhone app gets its engine
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. Port the engine to Swift (default)** | Best feel and speed, no web view, fits the rest of Robert's iPhone work | Two copies of about 300 lines of math, kept in step by the fixtures |
+| B. Show the web app inside a native shell | Fastest to ship, one engine | Weaker feel, harder saving, and more risk in App Store review |
+| C. One Rust engine for both | Matches the Awry Labs rule for libraries, one source of truth | Most setup, for a small app that is not a library |
+
+Go with A unless Robert chooses otherwise. If a later app needs the same engine, revisit C.
+
+### Biggest technical risk: drawing speed
+
+Some scenes draw more than 4,000 copies in every frame. Core Graphics may not keep up. **Test this before building any interface.**
+
+- Draw `shrink`, `branches` and `disk` at 8 copies, and `kaleido` filled with color by distance, on the oldest iPhone available.
+- **Pass:** a steady 60 frames a second.
+- **If it fails:** use Metal. Six of the nine styles are one line mesh drawn many times in different positions, which suits instancing. `disk` and `whirl` bend each point, which suits a vertex shader. `edges` is one fixed figure that turns.
+
+### App Store
+- Uploads currently [need Xcode 26 or later](https://developer.apple.com/news/upcoming-requirements/?id=11092022a). Apple says that from [April 2027 they need the iOS 27 SDK](https://developer.apple.com/ios/submit/). Check both pages before submitting.
+- Add `NSPhotoLibraryAddUsageDescription`. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
+- Save GIFs from a file, not from memory, and confirm on a device that they still animate. A developer reported that [saving from memory re-encoded images on iOS 26.6](https://developer.apple.com/forums/thread/845667).
+- Include a privacy manifest. The privacy label should be "Data Not Collected".
+- Add a privacy page on awrylabs.com and link it from the app and the listing.
+
+## 12. Quality bar
+
+**Both apps**
+- [ ] Copy 0 of round 0 sits exactly on the user's lines when growth begins, in every style.
+- [ ] Every scene in `fixtures/scenes.json` matches within the tolerance in `docs/ENGINE.md`.
+- [ ] Every style loops: the frame at one full loop matches the frame at zero. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs melt the last 10 frames into the first to hide it.
+- [ ] 60 frames a second in all nine styles on the target phone, and at least 30 in the all-styles view.
+- [ ] Works fully in airplane mode.
+- [ ] With Reduce Motion on: no growth animation, motion starts off, zooms are instant.
+- [ ] Every control works with VoiceOver, and on the web with a keyboard.
+- [ ] Touch targets are at least 44 points where the screen allows. The prototype drops to 38 px in some side menus. Improve that if you can without crowding.
+
+**Screens to check:** 320 × 568, 390 × 844 upright and on its side, 820 × 1180, 1280 × 800.
+
+## 13. Known limits of the prototype
+
+- Tested only in Chrome, with simulated touch. **Never run in Safari or on a real iPhone.** Do that first.
+- SVG files for the infinite disk are large, about 180 KB in one test, because every copy is bent differently.
+- Edge of edges ignores all but the longest line and is the weakest style. Leave it as it is unless Robert asks.
+- The buttons overlap the edge of round styles on a phone. Saved pictures leave the buttons out.
+
+## 14. Build order
+
+Stop after each milestone, show Robert, and wait for his go-ahead.
+
+| # | Milestone | Done when |
+| --- | --- | --- |
+| W1 | Run the prototype unchanged in Safari and on a real iPhone | A list of what breaks |
+| W2 | Split it into modules, without changing behavior | The fixtures pass and screens match `reference/` |
+| W3 | Replace the Claude-only parts, add saving, offline use and an app icon | Every box in section 12 is ticked for the web |
+| W4 | Publish at the web address, and add a project page to awrylabs.com | It is live |
+| P1 | Drawing speed test on a real iPhone | Core Graphics or Metal is chosen, with numbers |
+| P2 | Port the engine to Swift | The same fixtures pass in Xcode |
+| P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side |
+| P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone |
+| P5 | TestFlight, then App Store | Submitted |
+
+**Only Robert can do these:** the App Store Connect record and signing, the web address settings, checking that the name Thallo is free on the App Store, testing on his iPhone, and choosing the icon.
+
+## 15. Open questions for Robert
+
+1. Is option A right for the iPhone engine?
+2. Is `thallo.awrylabs.com` the right address?
+3. Should the code be public, like Kindling and WOPR, or private, like Morass?
+4. What should the icon be? **(default)** The rotate-and-grow shape in true rainbow on the dark Slate ground.

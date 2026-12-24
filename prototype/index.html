@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thallo</title>
+<meta name="claude:search" content="Thallo is a wordless drawing toy that turns one sketch into full-screen fractal art. You draw anywhere on a clear screen, add as many lines as you like, pause, and it grows step by step, then gently moves, as a bloom, a kaleidoscope, an infinite disk, a sunflower, two whirlpools, branches, a paper dragon, a nested snowflake or a Koch-style edge fractal. Translucent shape buttons along the bottom change colors, repeat style and line weight, shuffle, and save a photo, a looping GIF or an SVG. Similar to a mandala maker or spirograph.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--g:23 27 34;--ink:#D4DBE8;--accent:#8A9AB0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:rgb(var(--g));color:var(--ink);font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#art{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#ui{position:fixed;inset:0;pointer-events:none;transition:opacity .35s}
+.quiet #ui{opacity:.3}.pen #ui{opacity:.12}.pen #ui *{pointer-events:none}
+#mode{max-width:256px}
+#duo{flex-wrap:nowrap!important;gap:3px!important}#duo button{width:40px;height:40px;padding:7px}
+#dock,.tray{pointer-events:auto;position:absolute;display:flex;gap:6px}
+#dock{bottom:16px;left:50%;transform:translateX(-50%)}
+#wrap{position:absolute;inset:0;width:100%;height:100%;transition:opacity .15s}#wrap path{fill:rgb(var(--g)/.76);stroke:color-mix(in srgb,var(--ink) 34%,transparent);stroke-width:1.5}
+button{width:50px;height:50px;padding:9px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 24%,transparent);background:rgb(var(--g)/.5);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:transform .12s,border-color .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.9)}
+button:hover{border-color:color-mix(in srgb,var(--ink) 60%,transparent)}
+button[aria-pressed=true],button[aria-checked=true],button[aria-expanded=true]{border-color:var(--ink);background:rgb(var(--g)/.8)}
+button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{width:100%;height:100%;display:block;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tray{flex-direction:column;gap:8px;padding:10px;bottom:84px;left:0;max-width:calc(100vw - 16px);animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+#strip{flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;width:max-content;max-width:min(326px,calc(100vw - 60px));scroll-padding:0 40px}#strip::-webkit-scrollbar{display:none}
+#strip button{flex:none;width:68px;height:68px;padding:0;border-radius:16px;overflow:hidden;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent)}#strip button[aria-checked=true]{border-color:var(--ink)}#strip canvas{width:100%;height:100%;display:block}
+@media(min-width:700px){#strip{max-width:440px}}
+#spin svg{animation:turn 7s linear infinite paused}#spin[aria-pressed=true] svg{animation-play-state:running}@keyframes turn{to{transform:rotate(1turn)}}
+.tray[hidden],[hidden]{display:none!important}
+.tray>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tray button{width:46px;height:46px;padding:8px;background:transparent;border-color:transparent}
+.tray button:hover{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+.tray button[aria-checked=true]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,transparent)}
+#themes{max-width:322px;width:max-content;gap:4px!important}
+#themes button{width:42px;height:42px;padding:7px;border-width:2px}
+#grid{position:absolute;inset:0;display:none}.all #grid{display:block}#grid button{position:absolute;pointer-events:auto;width:auto;height:auto;padding:0;border-radius:14px;background:none;border:1.5px solid color-mix(in srgb,var(--ink) 16%,transparent)}#grid button:hover{border-color:var(--ink)}#grid button[aria-current=true]{border:2.5px solid var(--ink)}#grid button:active{transform:scale(.97)}
+/* phones held upright: the buttons run down the left side, and menus open to the right */
+.side #dock{left:max(10px,env(safe-area-inset-left));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:8px}.side #dock button{width:46px;height:46px;padding:8px}
+@media(max-height:470px){.side #dock{gap:4px}.side #dock button{width:38px;height:38px;padding:6.500px}}
+.side .tray{bottom:auto;padding:8px;max-width:calc(100vw - 84px);animation-name:slip}@keyframes slip{from{opacity:0;transform:translateX(-8px)}}
+.side .tray button{width:40px;height:40px;padding:7px}.side .tray>div{gap:4px}.side #themes{max-width:none;width:auto;gap:3px!important}.side #themes button{width:38px;height:38px;padding:6px}
+.side #duo button{width:min(38px,calc((100vw - 142px)/7));height:38px;padding:5px}.side #strip{max-width:calc(100vw - 104px)}.side #strip button{width:62px;height:62px;padding:0}
+@media(max-width:345px){.side #duo{flex-wrap:wrap!important}.side #duo button{width:38px}}
+#tip{position:fixed;z-index:3;left:0;top:0;padding:6px 12px;border-radius:14px;background:var(--ink);color:rgb(var(--g));font-size:14px;line-height:1.3;white-space:nowrap;max-width:calc(100vw - 16px);pointer-events:none;opacity:0;transition:opacity .15s}#tip.on{opacity:1}
+.gap{width:1.5px;align-self:stretch;margin:8px 2px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.busy{background:conic-gradient(var(--accent) calc(var(--p)*1%),transparent 0)!important}
+#pic{position:fixed;inset:0;display:grid;place-items:center;background:rgb(var(--g)/.92);padding:20px}#pic img{max-width:100%;max-height:100%;border-radius:14px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.good{animation:good .7s}.bad{animation:bad .4s}
+@keyframes good{40%{transform:scale(1.25);border-color:var(--ink);background:var(--accent)}}
+@keyframes bad{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(max-width:470px){#dock{gap:4px}#dock button{width:43px;height:43px;padding:7.500px}}
+@media(max-width:385px){#dock{gap:3px}#dock button{width:36px;height:36px;padding:6px}.tray button{width:42px;height:42px}#themes{max-width:286px;gap:3px!important}#themes button{width:38px;height:38px;padding:6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Thallo</h1>
+<canvas id="art" role="img" aria-label="Draw anywhere. When you lift your finger, your drawing grows into a pattern."></canvas>
+<div id="ui">
+ <div id="grid" role="group" aria-label="Your drawing in every style"></div>
+ <svg id="wrap" aria-hidden="true" hidden><path/></svg>
+ <div class="tray" id="t-hist" hidden>
+  <div style="justify-content:flex-start">
+   <button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5 3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/></svg></button>
+   <button id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M16 5l4.500 4.500L16 14M20 9.500H10a5.500 5.500 0 0 0 0 11h3"/></svg></button>
+   <span class="gap"></span>
+   <button id="reset" aria-label="Reset options"><svg viewBox="0 0 24 24"><path d="M20.300 8.800A9 9 0 1 0 21 12M20.800 3.600v5.300h-5.300"/><circle cx="12" cy="12" r="2.200" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+  <div id="strip" role="radiogroup" aria-label="Every picture made from this drawing"></div>
+ </div>
+ <div class="tray" id="t-pal" hidden>
+  <div id="themes" role="radiogroup" aria-label="Color palette"></div>
+  <div id="duo"><span id="mix" role="radiogroup" aria-label="How many colors" style="display:contents"></span><span class="gap"></span><span id="by" role="radiogroup" aria-label="What changes the color" style="display:contents"></span><span class="gap"></span><button id="ground" aria-label="Light or dark"></button></div>
+ </div>
+ <div class="tray" id="t-rep" hidden>
+  <div id="mode" role="radiogroup" aria-label="Way to repeat"></div>
+  <div id="turn" role="radiogroup" aria-label="How many copies"></div>
+ </div>
+ <div class="tray" id="t-pen" hidden><div id="pen" role="radiogroup" aria-label="Line or filled shape"></div></div>
+ <div class="tray" id="t-out" hidden><div>
+  <button id="jpg" aria-label="Save photo"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><circle cx="8" cy="9.5" r="1.8"/><path d="m3 17 5.5-4.500 4 3 4-4.500 5 5"/></svg></button>
+  <button id="gif" aria-label="Save animated GIF"><svg viewBox="0 0 24 24"><rect x="2.500" y="4" width="19" height="16" rx="3"/><path d="M6.500 4v16M17.500 4v16M2.500 9.300h4M2.500 14.700h4M17.500 9.300h4M17.500 14.700h4"/><path d="M10.300 9.300v5.400l4-2.700Z" fill="currentColor"/></svg></button>
+  <button id="svg" aria-label="Save SVG"><svg viewBox="0 0 24 24"><path d="M4.500 18C5 8 19 16 19.500 6"/><rect x="2" y="16" width="5" height="5" rx="1"/><rect x="17" y="3" width="5" height="5" rx="1"/></svg></button>
+ </div></div>
+ <div id="dock">
+  <button id="b-hist" aria-label="History" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3.700 8.800A9 9 0 1 1 3 12M3.200 3.600v5.300h5.300M12 7.300V12l3.300 2"/></svg></button>
+  <button id="b-pal" aria-label="Colors" aria-expanded="false"></button>
+  <button id="b-rep" aria-label="Repeat style" aria-expanded="false"></button>
+  <button id="many" aria-label="See every style" aria-pressed="false"><svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2.500" y="2.500" width="5" height="5" rx="1.500"/><rect x="9.500" y="2.500" width="5" height="5" rx="1.500"/><rect x="16.500" y="2.500" width="5" height="5" rx="1.500"/><rect x="2.500" y="9.500" width="5" height="5" rx="1.500"/><rect x="9.500" y="9.500" width="5" height="5" rx="1.500"/><rect x="16.500" y="9.500" width="5" height="5" rx="1.500"/><rect x="2.500" y="16.500" width="5" height="5" rx="1.500"/><rect x="9.500" y="16.500" width="5" height="5" rx="1.500"/><rect x="16.500" y="16.500" width="5" height="5" rx="1.500"/></g></svg></button>
+  <button id="b-pen" aria-label="Line style" aria-expanded="false"></button>
+  <button id="spin" aria-label="Motion" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 12V3.500a5.500 5.500 0 0 1 5.500 5.500ZM12 12h8.500a5.500 5.500 0 0 1-5.500 5.500ZM12 12v8.500A5.500 5.500 0 0 1 6.500 15ZM12 12H3.500A5.500 5.500 0 0 1 9 6.500Z"/></svg></button>
+  <button id="dice" aria-label="Shuffle"><svg viewBox="0 0 24 24"><g style="fill:rgb(var(--g))"><rect x="7" y="4" width="10" height="14.500" rx="2" transform="rotate(-24 12 22)"/><rect x="7" y="4" width="10" height="14.500" rx="2"/><rect x="7" y="4" width="10" height="14.500" rx="2" transform="rotate(24 12 22)"/></g><path transform="rotate(24 12 22)" d="M12 8.800l1.900 2.500-1.900 2.500-1.900-2.500Z" fill="currentColor" stroke="none"/></svg></button>
+  <button id="b-out" aria-label="Save" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3v11.500M7.500 10.500 12 15l4.500-4.500M4 17v1.500A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500V17"/></svg></button>
+ </div>
+</div>
+<div id="tip" aria-hidden="true"></div>
+<div id="pic" hidden><img id="shot" alt="Your picture. Press and hold it to save."></div>
+<p class="sr" id="say" role="status"></p>
+
+<script>
+{
+const $=i=>document.getElementById(i),TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return 1-(1-t)**3};
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ---------- Color themes, taken from the Awry card system.
+   Order: ground, surface, border, pill, accent, text, strong text. d = dark ground, l = light ground. */
+const THEMES={
+ blue:{n:'Blue',d:['#0A2C4A','#0C3454','#3F7BB3','#123E68','#5A9CD6','#AACFE8','#D4E8F9'],l:['#E6F1FB','#D4E8F9','#85B7EB','#B5D4F4','#378ADD','#0C447C','#042C53']},
+ green:{n:'Green',d:['#0B3B2D','#0E4738','#2E9475','#155844','#4FBE9A','#9FD6BF','#CDEBDE'],l:['#E1F5EE','#CDEBDE','#5FC2A1','#A9DDC8','#1D9E75','#0B5C42','#04342C']},
+ teal:{n:'Teal',d:['#08302B','#0A3C36','#328A81','#12504A','#4FB8AC','#9DD4CE','#C5E8E4'],l:['#DEF4F1','#C0E8E2','#5FB5AA','#9FD8CF','#0E8A80','#0B5F58','#053530']},
+ violet:{n:'Violet',d:['#1C1530','#241B3C','#5A4A85','#2E2648','#9E80E8','#C0B0E8','#DFD5F4'],l:['#EFE7F7','#E0D0F0','#9780C8','#C9B8E0','#6B46C1','#3E2986','#231253']},
+ rose:{n:'Rose',d:['#2B0F0F','#3A1515','#7A3030','#4D1A1A','#E07070','#E5B5B5','#F4D0D0'],l:['#FDEDED','#FAD4D4','#DC8B8B','#F4BCBC','#B84545','#7A2020','#4A0D0D']},
+ morass:{n:'Morass',d:['#241D12','#31281A','#6E5734','#3B3020','#D08A5E','#D7C7A8','#F0E8D7'],l:['#F3E7CF','#E9D9BB','#CBA274','#E2D0AC','#B5532A','#6E4A2C','#46301A']},
+ amber:{n:'Amber',d:['#2B1F0B','#3A2B10','#806335','#4D3A18','#E0B35C','#D4B880','#F5D89A'],l:['#FEF3DC','#FAE6BC','#D9A84C','#F5D89A','#B8862B','#6B4C14','#4A3408']},
+ scholar:{n:'Scholar',d:['#0e1525','#1a2540','#4a5870','#233354','#e4c46a','#b8b395','#f0ebdd'],l:['#faf7f0','#f0ebdd','#c9bfa3','#e4dcc3','#b8860b','#5a5340','#1a2845']},
+ slate:{n:'Slate',d:['#171B22','#1F242D','#4A5565','#272D38','#8A9AB0','#B0BACA','#D4DBE8'],l:['#EBEEF3','#D6DBE4','#8D97A8','#BCC4D1','#4A5A75','#2F3A4C','#1A212E']},
+ neon:{n:'Neon',d:['#1A0633','#2A0B52','#B026FF','#4D1494','#FF10F0','#F0E6FF','#FFFFFF']},
+ phosphor:{n:'Phosphor',d:['#000900','#001a08','#00aa30','#002b10','#00ff41','#a8eeb4','#00ff41']}
+};
+const RAINBOW=['rose','morass','amber','green','teal','blue','violet'];
+/* the full spectrum: bright on dark, a little deeper on light so yellow still shows */
+const SPECTRUM={d:['#ff2b2b','#ff8a00','#ffe600','#1fd12f','#00b7ff','#4250ff','#a82bff'],l:['#e6001f','#f57600','#e8b800','#0a9d2a','#0091d6','#2a36e0','#8a12d8']};
+
+/* ---------- Color math: mix in OKLab so blends stay clean */
+const lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4,gam=v=>v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const hex=c=>'#'+c.map(v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2,'0')).join('');
+const toLab=h=>{const[r,g,b]=rgb(h).map(lin),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+ return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]};
+const fromLab=([L,a,b])=>{const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+ return hex([4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>gam(Math.max(0,v))))};
+const mixc=(a,b,t)=>{const A=toLab(a),B=toLab(b);return fromLab(A.map((v,i)=>v+(B[i]-v)*t))};
+const lum=h=>{const[r,g,b]=rgb(h).map(lin);return .2126*r+.7152*g+.0722*b};
+
+function tokens(s){
+ const t=THEMES[s.theme],v=t[s.ground==='light'&&t.l?'l':'d'];return[...v,v[6]];
+}
+function stops(s,t){ /* a cyclic list of colors */
+ const L=lum(t[0])>.3,rain=s.rain==='full'?SPECTRUM[L?'l':'d']:RAINBOW.map(k=>THEMES[k][L?'l':'d'][4]);
+ if(s.mix==='one')return[s.rain?rain[0]:t[4]];
+ if(s.mix==='two')return s.rain?[rain[0],rain[4]]:[t[4],t[6]===t[4]?t[5]:t[6]];
+ return s.rain?rain:[t[2],t[4],t[5],t[6],t[5],t[4]];
+}
+const cache=new Map();
+function ramp(list,t){const n=list.length;if(n===1)return list[0];t=((t%1)+1)%1*n;const q=Math.round(t*64)/64,i=Math.floor(q)%n,f=q-Math.floor(q),key=list[i]+list[(i+1)%n]+f;
+ let c=cache.get(key);if(!c){c=f?mixc(list[i],list[(i+1)%n],f):list[i];if(cache.size>4000)cache.clear();cache.set(key,c)}return c}
+
+/* ---------- Starter shapes, for a shuffle before anything is drawn */
+const curve=(f,n=48)=>Array.from({length:n+1},(_,i)=>f(i/n));
+const STARTS=[
+ [curve(t=>{const a=t*TAU;return[.36*Math.sin(a)*(1+.25*Math.cos(a)),-.45+.45*Math.cos(a)]})],
+ [curve(t=>{const u=t<.5?t*2:2-t*2,s=t<.5?1:-1;return[s*.3*Math.sin(u*Math.PI)**1.2+.1*Math.sin(u*Math.PI),-u*.95]}),curve(t=>[.1*Math.sin((.08+t*.7)*Math.PI),-.08-t*.67],16)],
+ [curve(t=>{const a=t*TAU*1.6,r=.5*(1-t)+.05;return[r*Math.sin(a)*.9,-.5+r*Math.cos(a)]},60)],
+ [curve(t=>{const a=t*TAU;return[.42*Math.sin(a)**3,-.5-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/34]})],
+ [[[.05,-.95],[-.3,-.42],[-.02,-.46],[-.12,0],[.3,-.6],[.03,-.56],[.05,-.95]]],
+ [[[-.9,.2],[-.3,.2],[0,-.32],[.3,.2],[.9,.2]]]
+];
+
+/* ---------- State. Sketch points are in units of half the shorter screen side, measured from the center */
+/* sizes start on the golden ratio: each bloom round is 1.618 times the last, and each shrinking copy is 0.382 of its parent, the golden ratio's smaller share */
+const base={strokes:[],mode:'bloom',n:8,size:{bloom:.4535,kaleido:.4,shrink:.4333,edges:.6,disk:.5,sunflower:.5,whirl:.5,branches:.67,dragon:.5},tw:{bloom:.5,kaleido:0,shrink:0,edges:0,disk:0,sunflower:0,whirl:.42,branches:.16,dragon:0},theme:'slate',rain:true,ground:'dark',mix:'blend',by:'round',pen:'mid'};
+const PEN={thin:1.6,mid:3.2,bold:7,fill:3},KEY='thallo:v3',WAIT=2000;
+const LOOK=['mode','n','size','tw','theme','rain','ground','mix','by','pen'],lookOf=o=>JSON.stringify(Object.fromEntries(LOOK.map(k=>[k,o[k]])));
+/* H: every drawing (its lines and every look tried on it), the line of steps for undo and redo, and where we are on it */
+let S={...structuredClone(base),id:0},H={shapes:{0:{strokes:S.strokes,looks:[]}},line:[],i:-1,next:1,move:!still.matches},from=null,bolder=1,live=null,raf=0;
+let z=0,vel=0,rest=0; /* z: how far the finished piece has moved; vel: its speed, easing in and out; rest: when it finished growing */ /* from: the step before the drawing now being made */
+let P=0,N=0,grow=0,lift=0,open=null; /* P: how many rounds have grown; N: how many there are; grow: ms per round, 0 when resting; lift: when the finger came up */
+const PACE=.45,CALM=1500; /* rounds a second once it is moving; the pause between growing and moving */
+const ok=h=>h&&Array.isArray(h.line)&&h.line[h.i]&&h.line.every(e=>h.shapes?.[e.id]&&THEMES[JSON.parse(e.l).theme]);
+
+/* ---------- Turning raw strokes into clean paths */
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function rdp(p,e){if(p.length<3)return p;const a=p[0],b=p[p.length-1],L=dist(a,b);let m=0,k=0;
+ for(let i=1;i<p.length-1;i++){const d=L<1e-9?dist(p[i],a):Math.abs((b[0]-a[0])*(a[1]-p[i][1])-(a[0]-p[i][0])*(b[1]-a[1]))/L;if(d>m){m=d;k=i}}
+ return m>e?[...rdp(p.slice(0,k+1),e).slice(0,-1),...rdp(p.slice(k),e)]:[a,b]}
+const isClosed=p=>{if(p.length<4)return false;let L=0;for(let i=1;i<p.length;i++)L+=dist(p[i-1],p[i]);return dist(p[0],p[p.length-1])<Math.min(.16,L*.12)};
+function resample(p,step){const o=[p[0]];let c=p[0],need=step;for(let i=1;i<p.length;i++){let d=dist(c,p[i]);while(d>=need){const t=need/d;c=[c[0]+(p[i][0]-c[0])*t,c[1]+(p[i][1]-c[1])*t];o.push(c);d-=need;need=step}need-=d;c=p[i]}
+ if(dist(o[o.length-1],p[p.length-1])>1e-6)o.push(p[p.length-1]);return o}
+function clean(raw,sm){
+ if(raw.length<2||raw.every(q=>dist(q,raw[0])<.01)){const c=raw[0];return{p:curve(t=>[c[0]+.05*Math.cos(t*TAU),c[1]+.05*Math.sin(t*TAU)],10).slice(0,-1),closed:true,soft:true}}
+ const closed=isClosed(raw);let p=raw;
+ if(sm){p=resample(raw,.03);if(closed)p.pop();const n=p.length;
+  for(let k=0;k<sm*2;k++)p=p.map((q,i)=>{if(!closed&&(i===0||i===n-1))return q;const a=p[(i-1+n)%n],b=p[(i+1)%n];return[(a[0]+2*q[0]+b[0])/4,(a[1]+2*q[1]+b[1])/4]});
+  if(closed)p=[...p,p[0]]}
+ if(closed&&!sm)p=[...p.slice(0,-1),p[0]];
+ const h=closed?Math.floor(p.length/2):0;
+ p=closed?[...rdp(p.slice(0,h+1),.012).slice(0,-1),...rdp(p.slice(h),.012)]:rdp(p,.012);
+ if(closed)p=p.slice(0,-1);
+ return{p,closed,soft:sm>0};
+}
+const f3=v=>+v.toFixed(3);
+function pathD({p,closed,soft}){let d='M'+f3(p[0][0])+' '+f3(p[0][1]);const n=p.length,g=i=>closed?p[(i+n)%n]:p[clamp(i,0,n-1)];
+ for(let i=0;i<(closed?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2);
+  if(soft&&n>2){const k=dist(b,c)/3,u=Math.max(dist(a,c),1e-6),w=Math.max(dist(b,e),1e-6);d+='C'+[b[0]+(c[0]-a[0])/u*k,b[1]+(c[1]-a[1])/u*k,c[0]-(e[0]-b[0])/w*k,c[1]-(e[1]-b[1])/w*k,c[0],c[1]].map(f3).join(' ')}
+  else d+='L'+f3(c[0])+' '+f3(c[1])}
+ return d+(closed?'Z':'')}
+
+/* the same curve as pathD, as plain points, for the styles that bend space */
+function flat({p,closed,soft}){const n=p.length,g=i=>closed?p[(i+n)%n]:p[clamp(i,0,n-1)],o=[p[0]];if(!soft||n<3)return closed?[...p,p[0]]:p;
+ for(let i=0;i<(closed?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2),k=dist(b,c)/3,u=Math.max(dist(a,c),1e-6),w=Math.max(dist(b,e),1e-6),x=[b[0]+(c[0]-a[0])/u*k,b[1]+(c[1]-a[1])/u*k],y=[c[0]-(e[0]-b[0])/w*k,c[1]-(e[1]-b[1])/w*k];
+  for(let j=1;j<=6;j++){const t=j/6,v=1-t;o.push([0,1].map(d=>v*v*v*b[d]+3*v*v*t*x[d]+3*v*t*t*y[d]+t*t*t*c[d]))}}return o}
+function sketch(){
+ const raw=live?[...S.strokes,live]:S.strokes;if(!raw.length)return null;
+ if(!live&&sketch.of===S.strokes)return sketch.was;
+ const c=raw.map(r=>clean(r,3)),any=c.some(x=>x.closed);let R=.02,tip=0,T=[0,-.02],B=null,box=[9,9,-9,-9];
+ for(const x of c)for(const q of x.p){const r=Math.hypot(...q);if(r>R){R=r;tip=Math.atan2(q[1],q[0]);T=q}if(!B||r<Math.hypot(...B))B=q;box=[Math.min(box[0],q[0]),Math.min(box[1],q[1]),Math.max(box[2],q[0]),Math.max(box[3],q[1])]}
+ const M=[(box[0]+box[2])/2,(box[1]+box[3])/2],lines=c.map(x=>{const l=resample(flat(x),Math.max(.012,R*.06));l.closed=x.closed||!any;return l}),half=Math.max(.03,...lines.flat().map(q=>dist(q,M)));
+ const k={body:c.filter(x=>x.closed||!any).map(pathD).join(''),veins:any?c.filter(x=>!x.closed).map(pathD).join(''):'',all:c.map(pathD).join(''),R,tip,raw,lines,M,half,T,B};
+ if(!live){sketch.of=S.strokes;sketch.was=k}return k;
+}
+
+/* ---------- The ways to repeat. Each copy: x, y, scale, rotation, flip, round m, index i of n, and when it is born.
+   Copy 0 of round 0 is always the drawing itself, exactly where it was drawn. */
+const pos=()=>S.size[S.mode],turnBy=()=>S.tw[S.mode]*TAU/S.n;
+/* Moving: the bloom zooms and winds forever, the others turn. After PERIOD the shape is exactly where it began, so it can loop */
+const RATE={kaleido:.35,shrink:.25,edges:.25,branches:.25},SEEDS=3,FLY=.22,LOOP={bloom:1,whirl:1,sunflower:13/SEEDS,disk:1/FLY,dragon:4},sides=()=>S.mode==='edges'?Math.min(S.n,12):S.n,phi=()=>z*(RATE[S.mode]||0),period=()=>LOOP[S.mode]||TAU/sides()/RATE[S.mode];
+const loopLength=()=>{const T=period();if(S.mix==='one')return T;if(S.by==='distance')return T*Math.max(1,Math.round(4/T));return S.mode==='bloom'&&S.by==='round'?(S.mix==='two'?2:S.rain?7:6):T};
+const sweep=(i,n,A)=>{const p=ease(P*(n+1.5)-i*1);return i?{on:p>0,r:lerp((i-1)*A,i*A,p)}:{on:true,r:0}};
+function bloom(k,w,h,U){
+ const n=S.n,A=TAU/n,g=1.16+1.5*pos()**1.5,cor=Math.hypot(w,h)/2,tw=turnBy(),out=[];
+ const up=clamp(Math.ceil(Math.log(cor*(S.pen==='fill'?1.8:1.35)/(k.R*U))/Math.log(g)),0,40),dn=clamp(Math.ceil(Math.log(k.R*U/4)/Math.log(g)),0,40);
+ N=1+Math.max(up,dn);
+ const whole=Math.floor(z),part=z-whole;
+ for(let m=up;m>=-dn-(z>0);m--){const j=Math.abs(m),p=j&&!z?ease(P-j):1;if(p<=0)continue;const q=(j?m-Math.sign(m)*(1-p):0)+part;
+  for(let i=0;i<n;i++){const a=j?{on:true,r:i*A}:sweep(i,n,A);if(a.on)out.push({x:0,y:0,s:U*g**q,r:a.r+q*tw,f:1,m:m-whole,i,n,a:j?p:1})}}
+ return out}
+function kaleido(k,w,h,U){
+ const n=S.n,A=TAU/n,s1=Math.max(U*(.22+1.2*pos()),34/k.R),s=lerp(U,s1,ease(P)),D=k.R*s*1.72,sq=n===4||n===8,cells=[],q=Math.ceil((Math.hypot(w,h)/2+k.R*s)/D)+1,out=[],spin=turnBy()*ease(P)+phi(),fr=phi()/A;let far=0;
+ for(let a=-2*q;a<=2*q;a++)for(let b=-2*q;b<=2*q;b++){const x=sq?a*D:(a+b/2)*D,y=sq?b*D:b*D*Math.sqrt(3)/2;if(Math.abs(x)<w/2+k.R*s&&Math.abs(y)<h/2+k.R*s){const m=Math.round(Math.hypot(x,y)/D);cells.push([x,y,m]);far=Math.max(far,m)}}
+ N=1+far;cells.sort((a,b)=>b[2]-a[2]);
+ for(const[x,y,m]of cells){const p=m?ease(P-m):1;if(p<=0)continue;const z=m?(m-1+p)/m:1;
+  for(let i=0;i<n;i++)for(const f of[1,-1]){const j=2*i+(f<0),e=m?1:ease(P*(2*n+1.5)-j);if(j&&e<=0)continue;out.push({x:x*z,y:y*z,s,r:(m||f<0?i*A:sweep(j,2*n,A/2).r)+f*spin,f,m,i,n,fr,a:m?p:j?e:1})}}
+ return out}
+function shrink(k,w,h,U){
+ const n=S.n,A=TAU/n,q=.2+.42*pos();let nodes=1,lv=0,tot=1;while(lv<6&&(tot+nodes*n)*n<8000&&q**(lv+1)>.008){nodes*=n;tot+=nodes;lv++}
+ let reach=0;for(let i=0;i<=lv;i++)reach+=q**i;const s0=Math.min(w*.47,h*.44)/(k.R*reach),out=[];N=1+lv;
+ const turn=phi(),fr=turn/A;let row=[{x:0,y:0,s:lerp(U,s0,ease(P)),r:turn,b:0}];
+ for(let m=0;m<=lv&&P>m-1e-9;m++){const next=[],p=m?ease(P-m):1;if(p<=0)break;for(const o of row)for(let i=0;i<n;i++){const v=m||turn?{on:true,r:o.r+i*A}:sweep(i,n,A);if(!v.on)continue;const b=m?o.b:i;out.push({x:o.x,y:o.y,s:o.s*p||1e-3,r:v.r,f:1,m,i:b,n,fr,a:p});
+   if(m<lv){const t=o.r+i*A+k.tip;next.push({x:o.x+Math.cos(t)*k.R*o.s,y:o.y+Math.sin(t)*k.R*o.s,s:o.s*q,r:o.r+i*A+turnBy()+turn,b})}}row=next}
+ return out}
+/* Sunflower: seeds pushed out from the middle, each turned by the golden angle from the last. 13 steps later the pattern repeats */
+const GOLD=TAU*(1-1/1.6180339887);
+function sunflower(k,w,h,U){
+ const count=30*S.n,cor=Math.hypot(w,h)/2,c=cor*1.06/Math.sqrt(count),turn=GOLD+.12*Math.sin(S.tw.sunflower*TAU),st=z*SEEDS,W=Math.floor(st),f=st-W,back=13*turn-TAU*Math.round(13*turn/TAU),out=[];N=9;
+ for(let i=count;i>=0;i--){const v=i+f,p=z||!i?1:ease(P-1-7*Math.sqrt(i/count));if(p<=0)continue;const rr=Math.sqrt(v/count),j=i-W,a=j*turn+back/13*st,q=z||i?1:ease(P),s=lerp(U,c*(.75+1.3*pos())*(.6+.6*rr)*Math.min(1,.5+v*.25)/k.half*p,q),rot=(a+Math.PI/2)*q,x=c*Math.sqrt(v),C=Math.cos(rot)*s*q,D=Math.sin(rot)*s*q;
+  out.push({x:x*Math.cos(a)-(k.M[0]*C-k.M[1]*D),y:x*Math.sin(a)-(k.M[0]*D+k.M[1]*C),s,r:rot,f:1,v:rr*8,i:((j%13)+13)%13,n:13,a:p})}
+ return out}
+
+/* Branches: the drawing goes out in every direction, and two smaller ones fork from every tip */
+let limb=null;
+function branches(k,w,h,U){
+ const n=S.n,A=TAU/n,q=.35+.4*pos(),fork=S.tw.branches*Math.PI,L=dist(k.T,k.B);let lv=0;while(lv<8&&n*(2**(lv+2)-1)<5000&&q**(lv+1)>.012)lv++;N=1+lv;
+ const s0=Math.min(w*.48,h*.44)/(k.R+L*q/(1-q)*.94),turn=phi(),fr=turn/A,beat=m=>.1*(Math.sin(2*TAU*z/period()-m*.7)+Math.sin(m*.7)),out=[];limb={lv,q,fork,beat};
+ let row=[];for(let i=0;i<n;i++){const v=turn?{on:true,r:i*A}:sweep(i,n,A);if(v.on)row.push({x:0,y:0,s:lerp(U,s0,ease(P)),r:v.r+turn,b:i})}
+ for(let m=0;m<=lv;m++){const next=[],p=m?ease(P-m):1;if(p<=0)break;const grown=m<lv?ease(P-m-1):0;
+  for(const o of row){out.push({x:o.x,y:o.y,s:o.s,r:o.r,f:1,m,i:o.b,n,fr,a:p});if(grown<=0)continue;const C=Math.cos(o.r)*o.s,D=Math.sin(o.r)*o.s,X=o.x+k.T[0]*C-k.T[1]*D,Y=o.y+k.T[0]*D+k.T[1]*C;
+   for(const e of[-1,1]){const r=o.r+e*fork+beat(m+1),s=o.s*q*grown,c=Math.cos(r)*s,d=Math.sin(r)*s;next.push({x:X-(k.B[0]*c-k.B[1]*d),y:Y-(k.B[0]*d+k.B[1]*c),s,r,b:o.b})}}row=next}
+ return out}
+
+/* Paper dragon: fold a strip of paper in half again and again, then open every fold to a right angle. Each round is the
+   whole body so far, swung out from its own tip, so the copies always join end to end */
+const FOLDS={3:3,4:4,5:5,6:6,8:7,12:8};
+function body(a,b,rounds,open){let p=[a,b];for(let m=1;m<=rounds;m++){const[ex,ey]=p[p.length-1],t=open(m),c=Math.cos(t),d=Math.sin(t);for(let j=p.length-2;j>=0;j--){const x=p[j][0]-ex,y=p[j][1]-ey;p.push([ex+x*c-y*d,ey+x*d+y*c])}}return p}
+function dragon(k,w,h,U){
+ const rounds=FOLDS[S.n],beat=(1-Math.cos(TAU*z/period()))/2,turn=Math.PI/2+.66*Math.sin(S.tw.dragon*TAU)-.2*beat,now=Math.min(rounds,Math.floor(P)+1),L=Math.max(.02,dist(k.T,k.B)),lie=Math.atan2(k.T[1]-k.B[1],k.T[0]-k.B[0]);N=rounds;
+ const p=body(k.B,k.T,now,m=>(Math.PI-turn)*(m===now?ease(P-m+1):1));let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of p){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1])}
+ const fit=Math.min(w*.88/Math.max(L,c-a),h*.76/Math.max(L,d-b)),f=lerp(Math.min(U,fit),fit,ease(P/3)),q=ease(P/1.5),cx=(a+c)/2*q,cy=(b+d)/2*q,s=f*lerp(1,.55+.9*pos(),q),mx=(k.B[0]+k.T[0])/2,my=(k.B[1]+k.T[1])/2,count=p.length-1,half=2**(now-1),out=[];
+ for(let i=0;i<count;i++){const r=i?Math.atan2(p[i+1][1]-p[i][1],p[i+1][0]-p[i][0])-lie:0,C=Math.cos(r)*s,D=Math.sin(r)*s;
+  out.push({x:((p[i][0]+p[i+1][0])/2-cx)*f-(mx*C-my*D),y:((p[i][1]+p[i+1][1])/2-cy)*f-(mx*D+my*C),s,r,f:1,turn:i/2**rounds-z/period(),i,n:2**rounds,a:i>=half?ease((P-now+1)*2):1})}
+ return out}
+
+/* Infinite disk: a tiling of the curved plane, where equal tiles look smaller and smaller toward the rim.
+   A move of that plane is z -> (az+b)/(b*z+a*), kept as [a,b]. Flying one tile over brings back the same picture */
+const cm=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],cj=q=>[q[0],-q[1]],ca=(p,q)=>[p[0]+q[0],p[1]+q[1]];
+const move=([a,b],[c,d])=>[ca(cm(a,c),cm(b,cj(d))),ca(cm(a,d),cm(b,cj(c)))],spinBy=v=>[[Math.cos(v/2),Math.sin(v/2)],[0,0]],slide=d=>[[Math.cosh(d/2),0],[Math.sinh(d/2),0]];
+const at0=([a,b],x,y)=>{const nr=a[0]*x-a[1]*y+b[0],ni=a[0]*y+a[1]*x+b[1],er=b[0]*x+b[1]*y+a[0],ei=b[0]*y-b[1]*x-a[1],q=er*er+ei*ei;return[(nr*er+ni*ei)/q,(ni*er-nr*ei)/q]};
+const PLANES={};
+function plane(p){if(PLANES[p])return PLANES[p];const q={3:8,4:5,5:4,6:4}[p]||3,r=Math.acosh(Math.cos(Math.PI/q)/Math.sin(Math.PI/p)),seen=new Set(),tiles=[[spinBy(0),0]],key=g=>{const c=at0(g,0,0);return Math.round(c[0]*700)+'|'+Math.round(c[1]*700)};seen.add(key(tiles[0][0]));
+ let row=tiles.slice();for(let d=1;d<16&&row.length&&tiles.length<900;d++){const next=[];for(const[g]of row)for(let k=0;k<p;k++){const t=move(move(move(g,spinBy(k*TAU/p)),slide(2*r)),spinBy(Math.PI)),id=key(t);if(seen.has(id)||1/(t[0][0]**2+t[0][1]**2)<.006)continue;seen.add(id);next.push([t,d])}tiles.push(...next);row=next}
+ return PLANES[p]={r,tiles,deep:tiles[tiles.length-1][1]}}
+function disk(k,w,h,U){
+ const p=S.n,A=TAU/p,{r,tiles,deep}=plane(p),Rd=Math.min(w,h)*.485,odd=p%2?Math.PI/p:0,fly=z*FLY,e=fly-Math.round(fly),view=move(move(spinBy(-odd/2),slide(2*r*e)),spinBy(odd*(e+.5))),size=lerp(U/Rd,Math.tanh(r/2)*(.62+.8*pos())/k.R,ease(P)),lean=S.tw.disk*A*ease(P),out=[],late=Math.min(1,7/deep);N=1+Math.min(7,deep);
+ for(const[g,m]of tiles){const grown=m&&!z?ease(P-1-(m-1)*late):1;if(grown<=0)continue;const G=move(view,g),big=1/(G[0][0]**2+G[0][1]**2),px=big*size*k.R*Rd;if(px<1.3)continue;const o=at0(G,0,0),v=Math.atanh(Math.min(.9999,Math.hypot(...o)))/r,skip=px<7?5:px<16?3:px<40?2:1;
+  for(let i=0;i<p;i++){const t=m||z?{on:true,r:i*A}:sweep(i,p,A);if(!t.on)continue;const C=Math.cos(t.r+lean)*size*grown,D=Math.sin(t.r+lean)*size*grown,to=(x,y)=>{const q=at0(G,x*C-y*D,x*D+y*C);return[q[0]*Rd,q[1]*Rd]},mid=to(k.T[0]*.6,k.T[1]*.6);
+   out.push({L:bend(k,to,skip),v,turn:Math.atan2(mid[1],mid[0])/TAU,s:big*size*Rd*grown,a:grown})}}
+ return out.reverse()}
+const bend=(k,to,skip)=>k.lines.map(l=>{const o=[];for(let i=0;i<l.length;i+=skip)o.push(to(l[i][0],l[i][1]));if((l.length-1)%skip)o.push(to(...l[l.length-1]));o.closed=l.closed;return o});
+
+/* Two whirlpools: rows of copies wind out of one point and into the other, with the drawing itself in the middle */
+function whirl(k,w,h,U){
+ const n=Math.max(4,S.n),A=TAU/n,tall=h>w*1.15,Rw=Math.max(w,h)/2*.618,gap=.92*A,size=A*(.3+.52*pos())/k.half,f=z-Math.floor(z),W=Math.floor(z),lean=S.tw.whirl,rows=Math.ceil(4.6/gap),out=[],q0=ease(P);N=1+Math.min(8,rows);
+ for(let m=-rows;m<=rows;m++)for(let i=0;i<n;i++){let c=i>n/2?i-n:i;const first=!m&&!i,p=first||z?1:ease(P-Math.min(8,Math.abs(m)*.8+Math.abs(c)*.6));if(p<=0)continue;
+  const u0=(m+f)*gap,v0=(c+(m+f)*lean)*A,g=size*p,to=(x,y)=>{let a=x-k.M[0],b=y-k.M[1];if(tall)[a,b]=[b,-a];const e=Math.exp(u0+a*g),t=v0+b*g,X=e*Math.cos(t),Y=e*Math.sin(t),d=(X+1)**2+Y*Y||1e-9;let r=[(X*X+Y*Y-1)/d*Rw,2*Y/d*Rw];if(tall)r=[-r[1],r[0]];return first&&!z&&q0<1?[lerp(x*U,r[0],q0),lerp(y*U,r[1],q0)]:r};
+  const mid=to(k.M[0],k.M[1]),far=Math.hypot(...mid),e=Math.exp(u0),s=g*2*e/((e*Math.cos(v0)+1)**2+(e*Math.sin(v0))**2)*Rw,span=s*k.half;if(far>Math.hypot(w,h)/2+span*2.2||span>Math.max(w,h)*1.6||span<1)continue;
+  out.push({L:bend(k,to,span<7?5:span<16?3:span<40?2:1),v:m+f,i,n,s:first&&!z?lerp(U,s,q0):s,a:p})}
+ return out}
+function motif(k){ /* the longest stroke, simplified to a few straight pieces, running from 0,0 to 1,0 */
+ let p=k.raw.reduce((a,b)=>b.length>a.length?b:a);if(p.length<2)return null;
+ if(isClosed(p)){let j=0;p.forEach((q,i)=>{if(dist(q,p[0])>dist(p[j],p[0]))j=i});p=p.slice(0,j+1)}
+ let e=.03,q=rdp(p,e);while(q.length>7){e*=1.25;q=rdp(p,e)}
+ if(q[q.length-1][0]<q[0][0])q=q.slice().reverse();
+ const a=q[0],b=q[q.length-1],L2=dist(a,b)**2;if(L2<1e-4||q.length<3)return null;const dx=b[0]-a[0],dy=b[1]-a[1];
+ let u=q.map(c=>[((c[0]-a[0])*dx+(c[1]-a[1])*dy)/L2,((c[1]-a[1])*dx-(c[0]-a[0])*dy)/L2]);
+ const tall=Math.max(...u.map(c=>Math.abs(c[1])));if(tall<.2)u=u.map(c=>[c[0],c[1]*.2/tall]); /* a nearly straight line still needs a bump to grow from */
+ for(let t=0;t<40&&Math.max(...u.slice(1).map((c,i)=>dist(c,u[i])))>.72;t++)u=u.map(c=>[c[0]*.94+c[0]*.06*(c[0]>1||c[0]<0?0:1),c[1]*.93]);
+ u[u.length-1]=[1,0];return{u,shown:q}}
+function build(v,n,d,t){ /* n sides, d rounds, the last round risen by t from flat to full */
+ const j=v.length-1;let segs=[];for(let i=0;i<n;i++){const a=i*TAU/n-Math.PI/2-Math.PI/n,b=a+TAU/n;segs.push([Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b),i,0])}
+ for(let r=0;r<d;r++){const f=r===d-1?t:1,o=[];for(const[x,y,X,Y,i,q]of segs){const dx=X-x,dy=Y-y;let px=x,py=y;for(let c=1;c<=j;c++){const vx=lerp(c/j,v[c][0],f),vy=v[c][1]*f,nx=c===j?X:x+vx*dx-vy*dy,ny=c===j?Y:y+vx*dy+vy*dx;o.push([px,py,nx,ny,i,r?q:c-1]);px=nx;py=ny}}segs=o}
+ return segs}
+let fitted={};
+function edges(k,w,h,U){
+ const M=motif(k);if(!M)return null;const n=Math.min(S.n,12),v=M.u,j=v.length-1,want=1+Math.round(pos()*5);let d=1;while(d<want&&n*j**(d+1)<=50000)d++;N=d;
+ const key=[n,d,w,h].join();if(fitted.k!==k||fitted.key!==key){let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const s of build(v,n,d,1)){a=Math.min(a,s[0]);b=Math.min(b,s[1]);c=Math.max(c,s[0]);e=Math.max(e,s[1])}fitted={k,key,f:Math.min(w*.9/(c-a||1),h*.82/(e-b||1)),x:(a+c)/2,y:(b+e)/2}}
+ const F=fitted,at=(x,y)=>[(x-F.x)*F.f,(y-F.y)*F.f],full=Math.min(d,Math.floor(P)+1);
+ const spin={a:phi(),x:-F.x*F.f,y:-F.y*F.f,fr:phi()/(TAU/n)};
+ if(P>=d&&F.segs)return{segs:F.segs,n,spin};
+ const segs=build(v,n,full,P>=d?1:P<1?1:ease(P-Math.floor(P))).map(s=>[...at(s[0],s[1]),...at(s[2],s[3]),s[4],s[5]]);
+ if(P>=d)F.segs=segs;if(P>=1)return{segs,n,spin};
+ const q=ease(P*2),part=segs.filter(s=>s[4]===0||P*2-1>(s[4]-1)/(n-1||1)).map(s=>{if(s[4])return s;const a=M.shown[s[5]],b=M.shown[s[5]+1];return[lerp(a[0]*U,s[0],q),lerp(a[1]*U,s[1],q),lerp(b[0]*U,s[2],q),lerp(b[1]*U,s[3],q),0,s[5]]});
+ return{segs:part,n,raw:1-ease(P*5),young:true}}
+
+/* ---------- One scene description, used by both the screen and the SVG file */
+function scene(w,h){
+ const k=sketch();if(!k)return null;const t=tokens(S),list=stops(S,t),far=S.by==='distance',cor=Math.hypot(w,h)/2,U=Math.min(w,h)/2,W=PEN[S.pen]*bolder,fill=S.pen==='fill';
+ const step=v=>S.mix==='two'?list[((Math.round(v)%2)+2)%2]:ramp(list,v/list.length);
+ const nth=(j,n)=>S.mix==='two'?step(j):ramp(list,j/n*Math.max(1,Math.round(n/list.length)));
+ const through=(i,n,fr,at)=>{const v=(((i+fr)%n)+n)%n,lo=Math.floor(v)%n,f=v-Math.floor(v);return f?ramp([at(lo),at((lo+1)%n)],f/2):at(lo)};
+ const pick=c=>S.by!=='copy'?c.turn!==undefined?ramp(list,c.turn):(c.v!==undefined?ramp(list,c.v/list.length):step(c.m)):S.mode==='kaleido'?through(c.i,c.n,c.f*c.fr,j=>nth(2*j+(c.f<0),2*c.n)):through(c.i,c.n,c.fr||0,j=>nth(j,c.n));
+ const grad=Array.from({length:49},(_,i)=>[i/48,ramp(list,i/48*(S.rain?1.15:1.5)-(z?z/(period()*Math.max(1,Math.round(4/period()))):0))]);
+ if(S.mode==='edges'){const e=edges(k,w,h,U);if(e){
+  const sideC=j=>S.mix==='two'?step(j):ramp(list,j/e.n),col=s=>far?'#ffffff':S.by==='copy'?through(s[4],e.n,e.spin?.fr||0,sideC):step(s[5]);
+  return{t,far,cor,grad,k,U,edges:e,col,fill:fill&&!e.young,lw:lerp(W,W*.55,ease(P-1))}}}
+ const flow=v=>ramp(list,v/list.length),curved={disk,whirl}[S.mode];
+ if(curved){const curves=curved(k,w,h,U);for(const c of curves){c.c=far?'#ffffff':S.by==='copy'?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):1)):nth(c.i,c.n)):flow(c.v);c.lw=clamp(W*(c.s/U)**.75,.5,fill?6:W*1.7)*(fill?.6:1)}return{t,far,cor,grad,k,curves,fill}}
+ const put={bloom,kaleido,shrink,sunflower,branches,dragon}[S.mode]||bloom,all=put(k,w,h,U).filter(c=>Math.abs(c.x)<w/2+k.R*c.s&&Math.abs(c.y)<h/2+k.R*c.s);
+ for(const c of all){c.c=far?'#ffffff':pick(c);c.lw=clamp(W*(c.s/U)**(S.mode==='sunflower'||S.mode==='dragon'?.45:.75),.6,fill?8:W*1.7)*(fill&&S.mode==='sunflower'?.6:1)/c.s}
+ return{t,far,cor,grad,k,put:all,fill}
+}
+function paint(ctx,w,h,px){
+ const sc=scene(w,h),t=tokens(S);ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=t[0];ctx.fillRect(0,0,w*px,h*px);if(!sc)return;
+ let g=ctx;if(sc.far){const c=paint.layer||(paint.layer=document.createElement('canvas'));if(c.width!==ctx.canvas.width||c.height!==ctx.canvas.height){c.width=ctx.canvas.width;c.height=ctx.canvas.height}g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height)}
+ g.lineJoin=g.lineCap='round';const X=w*px/2,Y=h*px/2;
+ const cut=()=>{if(sc.far)g.globalCompositeOperation='destination-out';else g.strokeStyle=t[0]},back=()=>{if(sc.far)g.globalCompositeOperation='source-over'};
+ if(sc.edges){const{segs,raw}=sc.edges;
+  if(raw>0){g.setTransform(sc.U*px,0,0,sc.U*px,X,Y);g.globalAlpha=raw;g.strokeStyle=sc.col([0,0,0,0,0,0]);g.lineWidth=sc.lw/sc.U;g.stroke(new Path2D(sc.k.all));g.globalAlpha=1-raw}
+  g.setTransform(px,0,0,px,X,Y);const sp=sc.edges.spin;if(sp?.a){g.translate(sp.x,sp.y);g.rotate(sp.a);g.translate(-sp.x,-sp.y)}
+  if(sc.fill){g.beginPath();g.moveTo(segs[0][0],segs[0][1]);for(const s of segs)g.lineTo(s[2],s[3]);g.fillStyle=sc.far?'rgba(255,255,255,.3)':t[3];g.fill('evenodd')}
+  const key=sc.far?0:S.by==='copy'?4:5;if(segs.key!==key){segs.key=key;const by=segs.by=new Map();for(const s of segs){const c=key?s[key]:0;let p=by.get(c);if(!p)by.set(c,p={p:new Path2D,s,x:NaN,y:NaN});if(p.x!==s[0]||p.y!==s[1])p.p.moveTo(s[0],s[1]);p.p.lineTo(s[2],s[3]);p.x=s[2];p.y=s[3]}}
+  g.lineWidth=sc.lw;for(const p of segs.by.values()){g.strokeStyle=sc.col(p.s);g.stroke(p.p)}g.globalAlpha=1
+ }else if(sc.curves){g.setTransform(px,0,0,px,X,Y);
+  for(const c of sc.curves){g.globalAlpha=c.a;g.lineWidth=c.lw;const run=want=>{g.beginPath();let some=false;for(const l of c.L)if(want===undefined||!!l.closed===want){some=true;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}return some};
+   if(sc.fill){g.fillStyle=c.c;if(run(true))g.fill();cut();run();g.stroke();back()}else{g.strokeStyle=c.c;run();g.stroke()}}g.globalAlpha=1
+ }else{const body=new Path2D(sc.k.body),veins=sc.k.veins&&new Path2D(sc.k.veins),all=new Path2D(sc.k.all);
+  for(const c of sc.put){const q=c.s*px,a=Math.cos(c.r)*q,b=Math.sin(c.r)*q;g.setTransform(a*c.f,b*c.f,-b,a,X+c.x*px,Y+c.y*px);g.lineWidth=c.lw;g.globalAlpha=c.a;
+   if(sc.fill){g.fillStyle=g.strokeStyle=c.c;g.fill(body);cut();g.stroke(body);if(veins)g.stroke(veins);back()}
+   else{g.strokeStyle=c.c;g.stroke(all)}}g.globalAlpha=1}
+ if(sc.far){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';const r=g.createRadialGradient(X,Y,0,X,Y,sc.cor*px);sc.grad.forEach(s=>r.addColorStop(...s));g.fillStyle=r;g.fillRect(0,0,g.canvas.width,g.canvas.height);ctx.drawImage(g.canvas,0,0)}
+}
+
+/* ---------- SVG file: one path, reused; edge fractals get their straight runs joined and doubles dropped */
+const f2=v=>+v.toFixed(2);
+function edgePath(segs){let d='',cx=NaN,cy=NaN,run=null;const seen=new Set(),key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+ const flush=()=>{if(!run)return;const[x,y,X,Y]=run,a=f2(x)+' '+f2(y),b=f2(X)+' '+f2(Y);run=null;if(a===b)return;const q=key(a,b);if(seen.has(q))return;seen.add(q);d+=(cx===a?'':'M'+a)+'L'+b;cx=b};
+ for(const s of segs){if(run&&run[2]===s[0]&&run[3]===s[1]){const ax=run[2]-run[0],ay=run[3]-run[1],bx=s[2]-s[0],by=s[3]-s[1];if(Math.abs(ax*by-ay*bx)<1e-7*Math.hypot(ax,ay)*Math.hypot(bx,by)&&ax*bx+ay*by>0){run[2]=s[2];run[3]=s[3];continue}}
+  flush();run=[s[0],s[1],s[2],s[3]]}flush();return d}
+function nested(sc){ /* each level is one rosette plus links to the next level, so thousands of copies cost a few lines */
+ const top=sc.put.filter(c=>c.m===0),lv=sc.put[sc.put.length-1].m,q=.2+.42*pos(),n=top.length,k=sc.k,deg=r=>f2(((r*180/Math.PI)%360+360)%360),paintAs=sc.fill?'fill':'stroke',kid=`translate(${f3(Math.cos(k.tip)*k.R)} ${f3(Math.sin(k.tip)*k.R)})rotate(${deg(turnBy()+phi())})scale(${f3(q)})`;
+ const own=S.by==='copy'&&!sc.far,level=m=>{const c=sc.put.find(c=>c.m===m),lw=+c.lw.toPrecision(3);let o='';
+  for(let i=0;i<n;i++)o+=`<use href="#s" transform="rotate(${deg(i*TAU/n)})" stroke-width="${lw}"${own?(m?'':` ${paintAs}="${top[i].c}"`):` ${paintAs}="${c.c}"`}/>`;
+  if(m<lv)for(let i=0;i<n;i++)o+=`<use href="#r${m+1}" transform="rotate(${deg(i*TAU/n)})${kid}"${own&&!m?` ${paintAs}="${top[i].c}"`:''}/>`;return o};
+ let defs='';for(let m=lv;m>0;m--)defs+=`<g id="r${m}">${level(m)}</g>`;
+ return{defs,use:`<g transform="rotate(${deg(top[0].r)})scale(${f2(top[0].s)})">${level(0)}</g>`}}
+const outline=segs=>{const p=[];for(const s of segs){const q=[s[2],s[3]],b=p[p.length-1],a=p[p.length-2];if(a&&Math.abs((b[0]-a[0])*(q[1]-b[1])-(b[1]-a[1])*(q[0]-b[0]))<1e-6&&(b[0]-a[0])*(q[0]-b[0])+(b[1]-a[1])*(q[1]-b[1])>0)p.pop();p.push(q)}return'M'+p.map(q=>f2(q[0])+' '+f2(q[1])).join('L')+'Z'};
+function toSVG(w,h){
+ const sc=scene(w,h),t=tokens(S);let defs='',art='';
+ if(sc){const cut=sc.far?'#000':t[0];
+  if(sc.edges){const sp=sc.edges.spin;if(sc.fill)art+=`<path d="${outline(sc.edges.segs)}" fill="${sc.far?'#4d4d4d':t[3]}" fill-rule="evenodd"/>`;
+   const by=new Map();for(const s of sc.edges.segs){const c=sc.col(s);by.has(c)?by.get(c).push(s):by.set(c,[s])}
+   art+=`<g fill="none" stroke-width="${f2(sc.lw)}" stroke-linecap="round" stroke-linejoin="round">${[...by].map(([c,s])=>`<path stroke="${c}" d="${edgePath(s)}"/>`).join('')}</g>`;if(sp?.a)art=`<g transform="rotate(${f2(sp.a*180/Math.PI)} ${f2(sp.x)} ${f2(sp.y)})">${art}</g>`}
+  else if(sc.curves)art+=`<g stroke-linecap="round" stroke-linejoin="round" ${sc.fill?`stroke="${cut}"`:'fill="none"'}>${curveSVG(sc)}</g>`;
+  else{defs+=sc.fill?`<g id="s"><path d="${sc.k.body}"/>${sc.k.veins?`<path fill="none" d="${sc.k.veins}"/>`:''}</g>`:`<path id="s" d="${sc.k.all}"/>`;
+   const nest=S.mode==='shrink'?nested(sc):S.mode==='branches'&&tree(sc);if(nest)defs+=nest.defs;
+   art+=`<g stroke-linecap="round" stroke-linejoin="round" ${sc.fill?`stroke="${cut}"`:'fill="none"'}>`+(nest?nest.use:sc.put.map(c=>`<use href="#s" transform="${c.x||c.y?`translate(${f2(c.x)} ${f2(c.y)})`:''}rotate(${f2(((c.r*180/Math.PI)%360+360)%360)})scale(${f2(c.s*c.f)}${c.f<0?' '+f2(c.s):''})" ${sc.fill?'fill':'stroke'}="${c.c}" stroke-width="${+c.lw.toPrecision(3)}"/>`).join(''))+'</g>'}
+  if(sc.far){defs+=`<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${f2(sc.cor)}">${sc.grad.map(s=>`<stop offset="${f3(s[0])}" stop-color="${s[1]}"/>`).join('')}</radialGradient><mask id="m" maskUnits="userSpaceOnUse" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}">${art}</mask>`;art=`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="url(#g)" mask="url(#m)"/>`}}
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-w/2} ${-h/2} ${w} ${h}" width="${w}" height="${h}"><defs>${defs}</defs><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="${t[0]}"/>${art}</svg>`}
+
+function tree(sc){ /* the same trick for branches: a limb is one drawing plus two links to the next limb */
+ const{lv,q,fork,beat}=limb,k=sc.k,top=sc.put.filter(c=>!c.m),deg=r=>f2(r*180/Math.PI),as=sc.fill?'fill':'stroke',own=S.by==='copy'&&!sc.far;let defs='';
+ for(let m=lv;m>=0;m--){const c=sc.put.find(c=>c.m===m);if(!c)continue;defs+=`<g id="b${m}"><use href="#s" stroke-width="${+c.lw.toPrecision(3)}"${own?'':` ${as}="${c.c}"`}/>${m<lv&&defs?[-1,1].map(e=>`<use href="#b${m+1}" transform="translate(${f3(k.T[0])} ${f3(k.T[1])})rotate(${deg(e*fork+beat(m+1))})scale(${f3(q)})translate(${f3(-k.B[0])} ${f3(-k.B[1])})"/>`).join(''):''}</g>`}
+ return{defs,use:top.map(c=>`<use href="#b0" transform="rotate(${deg(c.r)})scale(${f2(c.s)})"${own?` ${as}="${c.c}"`:''}/>`).join('')}}
+const curveSVG=sc=>{const by=new Map(),n1=v=>+v.toFixed(1),d=l=>'M'+l.map(q=>n1(q[0])+' '+n1(q[1])).join('L');let o='';
+ if(sc.fill)return sc.curves.map(c=>`<g stroke-width="${f2(c.lw)}"><path fill="${c.c}" d="${c.L.filter(l=>l.closed).map(d).join('')}"/>${c.L.some(l=>!l.closed)?`<path fill="none" d="${c.L.filter(l=>!l.closed).map(d).join('')}"/>`:''}</g>`).join('');
+ for(const c of sc.curves){const k=c.c+'" stroke-width="'+c.lw.toFixed(1);by.set(k,(by.get(k)||'')+c.L.map(d).join(''))}for(const[k,v]of by)o+=`<path stroke="${k}" d="${v}"/>`;return o};
+
+/* ---------- The screen: the art, plus a few quiet marks that never get saved */
+const art=$('art'),ctx=art.getContext('2d');
+let dialY=0,dialK=1; /* the ring moves and shrinks to stay clear of the open menu */
+const knobAt=(w,h)=>{const U=Math.min(w,h)/2,r=U*(.22+.6*pos())*dialK,a=-Math.PI/2+S.tw[S.mode]*TAU;return[Math.cos(a)*r,Math.sin(a)*r+dialY]};
+const HINT=curve(t=>{const a=t*TAU;return[.3*Math.sin(a)*(1+.25*Math.cos(a)),-.4+.4*Math.cos(a)]},60);
+function marks(w,h,d,now){
+ const t=tokens(S),U=Math.min(w,h)/2,ink=t[6]===t[4]?t[5]:t[6];ctx.setTransform(d,0,0,d,w*d/2,h*d/2);ctx.lineCap='round';ctx.strokeStyle=ctx.fillStyle=ink;
+ const dot=(x,y,r,a)=>{ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()};
+ if(!S.strokes.length&&!live){ /* nothing drawn yet: a ghost finger shows how */
+  const c=still.matches?.8:(now/3600)%1,q=clamp(c/.6,0,1),a=still.matches?.4:.42*clamp((1-c)/.2,0,1),m=Math.max(1,Math.round(q*60));
+  dot(0,0,4,.5);ctx.globalAlpha=a;ctx.lineWidth=3;ctx.setLineDash([1,9]);ctx.beginPath();HINT.slice(0,m+1).forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*U,p[1]*U));ctx.stroke();ctx.setLineDash([]);
+  const p=HINT[m];dot(p[0]*U,p[1]*U,15,a*.6)}
+ else if(live||lift){dot(0,0,3.5,.5);if(lift&&!live){ctx.globalAlpha=.6;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,11,-Math.PI/2,-Math.PI/2+TAU*clamp((now-lift)/WAIT,0,1));ctx.stroke()}}
+ if(open==='rep'&&S.strokes.length){const[x,y]=knobAt(w,h),R=Math.hypot(x,y-dialY);ctx.globalAlpha=.55;ctx.lineWidth=1.5;ctx.setLineDash([2,6]);ctx.beginPath();ctx.moveTo(0,dialY);ctx.lineTo(x,y);if(S.mode!=='edges')ctx.arc(0,dialY,R,Math.atan2(y-dialY,x),Math.atan2(y-dialY,x)+TAU);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=t[0];dot(x,y,17,.75);ctx.globalAlpha=1;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,17,0,TAU);ctx.stroke();ctx.fillStyle=ink;dot(x,y,5,1)}
+ ctx.globalAlpha=1}
+/* ---------- Every style at once. Each tile is a small copy of the whole screen, so picking one simply zooms the camera into it.
+   all: e runs from 0 (all the tiles) to 1 (one tile fills the screen); to is where e is heading; at is the tile the camera is on; todo counts tiles to redraw */
+let all=null,big=null,small=null;const tiles=[],ORDER=['bloom','kaleido','shrink','edges','disk','sunflower','whirl','dragon','branches'];
+function boxes(w,h,bare){const g=8,pad=10,left=!bare&&side?68:pad,foot=!bare&&!side?84:pad,s=Math.min((w-left-pad-2*g)/3/w,(h-foot-pad-2*g)/3/h),a=w*s,b=h*s,x=left+(w-left-pad-3*a-2*g)/2,y=pad+(h-foot-pad-3*b-2*g)/2;return ORDER.map((m,i)=>({m,x:x+i%3*(a+g),y:y+Math.floor(i/3)*(b+g),w:a,h:b}))}
+function tile(c,mode,w,h,px){const was=[S,P,N,grow,live,paint.layer];S={...S,mode};live=null;paint.layer=small;bolder=2;P=1e6;scene(w,h);P=N;c.width=Math.round(w*px);c.height=Math.round(h*px);paint(c.getContext('2d'),w,h,px);small=paint.layer;bolder=1;[S,P,N,grow,live,paint.layer]=was}
+function sheet(x,w,h,d,e,at,pic,bare){ /* draw the tiles as the camera sees them at zoom e */
+ const t=tokens(S),B=boxes(w,h,bare),f=B[at],K=w/f.w,k=K**e,X=f.x*(K-k)/(K-1),Y=f.y*(K-k)/(K-1);x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.fillStyle=mixc(t[0],t[1],1-e);x.fillRect(0,0,x.canvas.width,x.canvas.height);x.setTransform(d,0,0,d,0,0);
+ B.forEach((b,i)=>{const q=[(b.x-f.x)*k+X,(b.y-f.y)*k+Y,b.w*k,b.h*k],c=pic(i);if(!c||q[0]>w||q[1]>h||q[0]+q[2]<0||q[1]+q[3]<0)return;x.save();x.beginPath();x.roundRect(...q,14*k*(1-e));x.clip();x.drawImage(c,...q);x.restore()})}
+function overview(now,w,h,d){
+ const dt=Math.min(.05,(now-prev)/1000||0),dir=Math.sign(all.to-all.e);prev=now;vel+=clamp((H.move?1:0)-vel,-dt*1.4,dt*1.4);z+=dt*PACE*vel;
+ if(dir){all.e=still.matches?all.to:clamp(all.e+dir*dt/.5,0,1);if(!all.e)layGrid()}const e=all.e*all.e*(3-2*all.e),px=boxes(w,h)[0].w*d/w;
+ const turns=vel>0?(dir?1:3):Math.min(all.todo,3);for(let i=0;i<turns;i++){const j=all.next=(all.next+1)%9;tiles[j]||=document.createElement('canvas');tile(tiles[j],ORDER[j],w,h,px);all.todo--}
+ if(e>0){big||=document.createElement('canvas');if(big.width!==art.width||big.height!==art.height){big.width=art.width;big.height=art.height}bolder=lerp(2,1,e);P=1e6;scene(w,h);P=N;paint(big.getContext('2d'),w,h,d);bolder=1}
+ sheet(ctx,w,h,d,e,all.at,i=>e>0&&i===all.at?big:tiles[i]);
+ if(all.e===1&&all.to===1){all=null;rest=-1e9;document.body.classList.remove('all');sync()}ask()}
+function lookAll(on){ /* on: pull back to all nine; a style name: fly into it */
+ if(on===true){if(!S.strokes.length)return;if(lift||grow)begin(1);lift=grow=0;P=N;all={e:1,to:0,at:ORDER.indexOf(S.mode),next:-1,todo:9};const w=art.clientWidth,h=art.clientHeight,d=Math.min(2,devicePixelRatio||1),px=boxes(w,h)[0].w*d/w;ORDER.forEach((m,i)=>{tiles[i]||=document.createElement('canvas');tile(tiles[i],m,w,h,px)});document.body.classList.add('all');prev=performance.now()}
+ else if(all){all.at=ORDER.indexOf(on);all.to=1;S={...S,mode:on};sync();note(1)}
+ sync()}
+function layGrid(){if(!all)return;const B=boxes(art.clientWidth,art.clientHeight),box=$('grid');if(!box.children.length)box.innerHTML=ORDER.map(m=>`<button data-v="${m}" aria-label="${NAME[m]}"></button>`).join('');B.forEach((b,i)=>{const q=box.children[i];Object.assign(q.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});q.setAttribute('aria-current',b.m===S.mode)});box.style.visibility=all.to||all.e?'hidden':''}
+let prev=0;
+function frame(now){raf=0;const w=art.clientWidth,h=art.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w||!h)return;
+ if(art.width!==Math.round(w*d)||art.height!==Math.round(h*d)){art.width=Math.round(w*d);art.height=Math.round(h*d)}
+ if(all)return overview(now,w,h,d);
+ if(lift&&!live&&now-lift>=WAIT){lift=0;begin(1)}
+ if(grow){P+=Math.min(50,now-prev)/(P<1?grow*2.2:grow);if(P>=N){P=N;grow=0;rest=now;quiet()}}
+ const calm=S.strokes.length&&!grow&&!lift&&!live,go=calm&&H.move&&now-rest>CALM?1:0,dt=Math.min(.05,(now-prev)/1000||0);
+ if(calm){vel+=clamp(go-vel,-dt*1.4,dt*.7);z+=dt*PACE*vel}
+ prev=now;paint(ctx,w,h,d);marks(w,h,d,now);
+ if(grow||lift||(calm&&(H.move||vel>0))||(!S.strokes.length&&!live&&!still.matches))ask()}
+const ask=()=>{raf||(raf=requestAnimationFrame(frame))};
+const quiet=()=>{document.body.classList.toggle('pen',!!live);document.body.classList.toggle('quiet',!!grow&&!open)};
+function begin(speed){ /* grow from the drawing outward, one round at a time */
+ if(!S.strokes.length){ask();return}note(1);if(from!==null){const e=H.line[H.i];H.line=[...H.line.slice(0,from+1),e];H.i=from+1;from=null;keep()}if(all){lift=grow=0;P=N;all.todo=9;ask();return}lift=0;P=0;z=vel=0;scene(art.clientWidth,art.clientHeight);
+ if(still.matches){P=N;grow=0;rest=performance.now()}else{grow=clamp(9500/N,480,1150)/speed;prev=performance.now()}quiet();ask()}
+const settle=()=>{scene(art.clientWidth,art.clientHeight);if(all)all.todo=9;if(!grow)P=N;rest||=performance.now();prev=performance.now();ask()};
+
+/* ---------- Shapes for the buttons */
+const I=(b,v='0 0 24 24')=>`<svg viewBox="${v}" aria-hidden="true">${b}</svg>`,ring=(n,f)=>Array.from({length:n},(_,i)=>f(i,i*360/n)).join('');
+const petal='M12 12C8.500 9 9.500 4 12 2.500 14.500 4 15.500 9 12 12Z';
+const ICON={
+ bloom:I(ring(6,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 12C9 9 9.500 3.500 12 1.500 14.500 3.500 15 9 12 12Z"/>`)+ring(6,(i,a)=>`<path transform="rotate(${a+30} 12 12) translate(12 12) scale(.5) translate(-12 -12)" d="M12 12C9 9 9.500 3.500 12 1.500 14.500 3.500 15 9 12 12Z" stroke-width="2.600"/>`)),
+ kaleido:I('<path d="M12 1.500 21 6.750v10.500L12 22.500 3 17.250V6.750ZM12 1.500v21M3 6.750l18 10.500M21 6.750 3 17.250"/>'),
+ shrink:I('<circle cx="12" cy="12" r="4.600"/>'+ring(6,(i,a)=>`<g transform="rotate(${a} 12 12)"><circle cx="12" cy="5.200" r="2.200"/><circle cx="12" cy="1.700" r=".9" fill="currentColor" stroke="none"/></g>`)),
+ edges:I('<path d="M1 18.500h4.200l2-3.500 2 3.500M9.200 18.500h0L7.200 15M1 18.500h4.200l2.050-3.600L5.200 11.300h4.100L12 6.500l2.700 4.800h4.100l-2.050 3.600 2.050 3.600H23"/>')
+};
+Object.assign(ICON,{
+ disk:I('<circle cx="12" cy="12" r="10.500"/><path d="M4.600 4.600C9 9.500 9 14.500 4.600 19.400M19.400 4.600C15 9.500 15 14.500 19.400 19.400M4.600 4.600C9.500 9 14.500 9 19.400 4.600M4.600 19.400C9.500 15 14.500 15 19.400 19.400M1.800 9.500c1.800 1.600 1.800 3.400 0 5M22.200 9.500c-1.800 1.600-1.800 3.400 0 5M9.500 1.800c1.600 1.800 3.400 1.800 5 0M9.500 22.200c1.600-1.800 3.400-1.800 5 0" stroke-width="1.400"/>'),
+ sunflower:I(Array.from({length:34},(_,i)=>{const r=1.850*Math.sqrt(i+.4),a=i*GOLD;return`<circle cx="${(12+r*Math.cos(a)).toFixed(1)}" cy="${(12+r*Math.sin(a)).toFixed(1)}" r="${(.55+r*.055).toFixed(2)}" fill="currentColor" stroke="none"/>`}).join('')),
+ whirl:I(['','rotate(180 12 12)'].map(t=>`<path transform="${t}" d="M12 12C12 7 9.500 5.500 7 5.500a5.200 5.200 0 0 0 0 10.400 3.600 3.600 0 0 0 .2-7.100 2.200 2.200 0 0 0-.4 4.300"/>`).join('')),
+ dragon:I((p=>{let a=9,b=9,c=-9,d=-9;for(const q of p){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1])}const f=20/Math.max(c-a,d-b);return`<path stroke-width="1.900" d="M${p.map(q=>f2(12+(q[0]-(a+c)/2)*f)+' '+f2(12+(q[1]-(b+d)/2)*f)).join('L')}"/>`})(body([0,0],[1,0],5,()=>Math.PI*.54))),
+ branches:I(ring(5,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 12V6.300M12 6.300 9.300 3.600M12 6.300l2.700-2.700M9.300 3.600 9.500 1.500M9.300 3.600 7.300 3.400M14.700 3.600l-.2-2.100M14.700 3.600l2-.2" stroke-width="1.350"/>`))
+});
+const spokes=n=>I(ring(n,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 ${n>10?8:9.500}V2"/>`)+'<circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>');
+const PENS={thin:I('<path stroke-width="1" d="M2.500 15C6 5 9.500 5 12 12s6 7 9.500-3"/>'),mid:I('<path stroke-width="2.400" d="M2.500 15C6 5 9.500 5 12 12s6 7 9.500-3"/>'),bold:I('<path stroke-width="5" d="M3.500 15C6.500 6 9.500 5.500 12 12s5.500 6 8.500-3"/>'),fill:I(`<path fill="currentColor" d="M12 22C4.500 16 6 6 12 2c6 4 7.500 14 0 20Z"/>`)};
+const trio=(c,g)=>I(`${g?`<circle cx="12" cy="12" r="13.500" fill="${g}" stroke="none"/>`:''}<g stroke="none" fill-opacity=".72"><circle cx="12" cy="8.300" r="5.600" fill="${c[0]}"/><circle cx="8.200" cy="14.800" r="5.600" fill="${c[1]}"/><circle cx="15.800" cy="14.800" r="5.600" fill="${c[2]}"/></g>`);
+const three=l=>l.length===1?[l[0],l[0],l[0]]:l.length===2?[l[0],l[1],l[0]]:S.rain?[l[0],l[2],l[5]]:[l[0],l[1],l[3]];
+const MIX={one:()=>I('<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>'),two:()=>I('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17Z" fill="currentColor"/>'),blend:()=>I([.2,.4,.6,.8,1].map((o,i)=>`<path stroke="none" fill="currentColor" fill-opacity="${o}" transform="rotate(${i*72} 12 12)" d="M12 12V3a9 9 0 0 1 8.560 6.219Z"/>`).join(''))};
+const BY={copy:I(ring(6,(i,a)=>`<path transform="rotate(${a} 12 12)" d="${petal}" ${i%2?'fill="currentColor"':''} stroke-width="1.300"/>`)),round:I('<circle cx="12" cy="12" r="2.500" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10" stroke-width="2.600"/>'),distance:I('<defs><radialGradient id="rg"><stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".08"/></radialGradient></defs><circle cx="12" cy="12" r="10.500" fill="url(#rg)" stroke="none"/>')};
+const NAME={bloom:'Rotate and grow',kaleido:'Kaleidoscope',shrink:'Shrinking copies',edges:'Edge of edges',disk:'Infinite disk',sunflower:'Sunflower',whirl:'Two whirlpools',branches:'Branches',dragon:'Paper dragon',thin:'Thin line',mid:'Medium line',bold:'Bold line',fill:'Filled',one:'One color',two:'Two colors',blend:'All the colors',copy:'Color by copy',round:'Color by round',distance:'Color by distance'};
+const opt=(id,v,label,icon)=>`<button role="radio" data-v="${v}" aria-label="${label}">${icon}</button>`;
+$('mode').innerHTML=Object.keys(ICON).map(k=>opt('mode',k,NAME[k],ICON[k])).join('');
+$('turn').innerHTML=[3,4,5,6,8,12].map(n=>opt('turn',n,n+' copies',spokes(n))).join('');
+$('pen').innerHTML=Object.keys(PENS).map(k=>opt('pen',k,NAME[k],PENS[k])).join('');
+$('mix').innerHTML=Object.keys(MIX).map(k=>opt('mix',k,NAME[k],MIX[k]())).join('');
+$('by').innerHTML=Object.keys(BY).map(k=>opt('by',k,NAME[k],BY[k])).join('');
+
+function sync(){
+ const t=tokens(S),R=document.documentElement.style,L=lum(t[0])>.3;R.setProperty('--g',rgb(t[0]).map(v=>Math.round(v*255)).join(' '));R.setProperty('--ink',t[7]);R.setProperty('--accent',t[4]);R.colorScheme=L?'light':'dark';
+ const g=L?'l':'d';$('themes').innerHTML=opt('themes','rain','Soft rainbow',trio([THEMES.rose[g][4],THEMES.amber[g][4],THEMES.blue[g][4]]))+opt('themes','full','True rainbow',I(SPECTRUM[g].map((c,i)=>`<path d="M${1.5+i*1.35} 18.500a${10.5-i*1.35} ${10.5-i*1.35} 0 0 1 ${21-i*2.7} 0" stroke="${c}" stroke-width="1.450" stroke-linecap="butt"/>`).join('')))+Object.entries(THEMES).map(([k,v])=>{const c=v[g]||v.d;return opt('themes',k,v.n,trio([c[2],c[4],c[5]],c[0]))}).join('');
+ const on=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));
+ on('themes',S.rain==='full'?'full':S.rain?'rain':S.theme);on('mix',S.mix);on('by',S.by);on('mode',S.mode);on('turn',S.n);on('pen',S.pen);
+ $('b-pal').innerHTML=trio(three(stops(S,t)));$('b-rep').innerHTML=ICON[S.mode];$('b-pen').innerHTML=PENS[S.pen];
+ $('ground').innerHTML=I(L?'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/>':'<circle cx="12" cy="12" r="4.300"/>'+ring(8,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 4.200V2"/>`));$('ground').hidden=!THEMES[S.theme].l;
+ tools();layGrid();place();quiet();ask()}
+/* ---------- Steps and history */
+let timer;
+function keep(){const used=new Set(H.line.map(e=>e.id));for(const k in H.shapes)if(!used.has(+k)&&+k!==S.id)delete H.shapes[k];try{localStorage.setItem(KEY,JSON.stringify(H))}catch{}tools()}
+function note(now){clearTimeout(timer);const go=()=>{
+  if(H.shapes[S.id]?.strokes!==S.strokes){S.id=H.next++;H.shapes[S.id]={strokes:S.strokes,looks:[]}}
+  const l=lookOf(S),e=H.line[H.i],own=H.shapes[S.id];if(e&&e.id===S.id&&e.l===l)return;
+  H.line=[...H.line.slice(0,H.i+1),{id:S.id,l}].slice(-200);H.i=H.line.length-1;if(!own.looks.includes(l)){own.looks.push(l);if(own.looks.length>80)own.looks.shift()}keep();if(open==='hist')strip()};
+ now?go():timer=setTimeout(go,350)}
+function step(d){note(1);const i=H.i+d,e=H.line[i];if(!e)return;H.i=i;S={...JSON.parse(e.l),strokes:H.shapes[e.id].strokes,id:e.id};grow=0;
+ if(all&&!S.strokes.length){all=null;document.body.classList.remove('all')}
+ if(from!==null&&i>from&&S.strokes.length){P=0;z=vel=0;lift=performance.now()}else{from=null;lift=0}
+ sync();if(lift)ask();else settle();keep();if(open==='hist')strip()}
+function tools(){$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);$('gif').disabled=$('svg').disabled=!!all}
+const thumbs=new Map();let job=0;
+function thumb(c,id,l){const m=Math.min(art.clientWidth,art.clientHeight),x=c.getContext('2d'),was=[S,P,N,grow,live,open,paint.layer,sketch.of,sketch.was,z];z=0;c.width=c.height=136;
+ S={...JSON.parse(l),strokes:H.shapes[id].strokes,id};live=null;paint.layer=null;bolder=2.4;P=1e6;scene(m,m);P=N;paint(x,m,m,136/m);bolder=1;[S,P,N,grow,live,open,paint.layer,sketch.of,sketch.was,z]=was}
+function strip(){ /* one small picture for each look tried on this drawing, oldest first */
+ const box=$('strip'),looks=S.strokes.length&&from===null?H.shapes[S.id]?.looks||[]:[],now=lookOf(S),mine=++job,todo=[];box.hidden=!looks.length;
+ box.replaceChildren(...looks.map((l,i)=>{const b=document.createElement('button'),k=S.id+l;let c=thumbs.get(k);if(!c){c=document.createElement('canvas');thumbs.set(k,c);todo.push([c,S.id,l])}b.append(c);b.setAttribute('role','radio');b.setAttribute('aria-label','Picture '+(i+1));b.setAttribute('aria-checked',l===now);b.addEventListener('click',()=>look(JSON.parse(l)));return b}));
+ box.querySelector('[aria-checked=true]')?.scrollIntoView({inline:'nearest',block:'nearest'});place();
+ const next=()=>{const t=todo.pop();if(!t)return;if(mine!==job||!H.shapes[t[1]]){for(const u of[t,...todo])thumbs.delete(u[1]+u[2]);return}thumb(...t);setTimeout(next)};setTimeout(next);
+ if(thumbs.size>240)for(const k of[...thumbs.keys()].slice(0,80))thumbs.delete(k)}
+
+/* ---------- Menus: each opens above its own button, and one outline wraps the two together */
+const MENUS=['hist','pal','rep','pen','out'];
+/* u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side */
+let side=false;
+function dockSide(){const w=innerWidth,h=innerHeight;side=h>w&&(w<560||matchMedia('(pointer:coarse)').matches);document.body.classList.toggle('side',side)}
+function place(){const o=$('wrap');o.toggleAttribute('hidden',!open);if(!open)return;const t=$('t-'+open),b=$('b-'+open).getBoundingClientRect(),long=side?innerHeight:innerWidth,tu=side?t.offsetHeight:t.offsetWidth,tv=side?t.offsetWidth:t.offsetHeight,
+  bu=side?b.top+b.height/2:b.left+b.width/2,bv=side?b.left+b.width/2:innerHeight-b.top-b.height/2,h=b.width/2+6,r=24,f=11,m=8;
+ let x=clamp(bu-tu/2,m,Math.max(m,long-m-tu));if(bu-h-x<r+f)x=Math.max(0,bu-h);if(x+tu-bu-h<r+f)x=bu+h-tu;x=Math.round(x);
+ const X=x+tu,lo=Math.round(bv+b.width/2+18),hi=lo+tv,a=bu-h,c=bu+h,L=a-x<r,R=X-c<r;t.style.left=(side?lo:x)+'px';t.style.top=side?x+'px':'';t.style.bottom=side?'':lo+'px';
+ if(open==='rep'){const H=innerHeight,U=Math.min(innerWidth,H)/2*.82,room=side?H-X:H-hi;dialK=clamp((room/2-24)/U,.25,side?.62:1);const reach=U*dialK+22;dialY=side?Math.max(0,X+reach-H/2):Math.min(0,H-hi-reach-H/2)}else{dialK=1;dialY=0}
+ const p=(u,v)=>side?`${v} ${u}`:`${u} ${innerHeight-v}`,to=(u,v)=>'L'+p(u,v),arc=(q,u,v,w=1)=>`A${q} ${q} 0 0 ${w} ${p(u,v)}`;
+ o.firstElementChild.setAttribute('d','M'+p(x+r,hi)+to(X-r,hi)+arc(r,X,hi-r)+(R?to(X,bv):to(X,lo+r)+arc(r,X-r,lo)+to(c+f,lo)+arc(f,c,lo-f,0)+to(c,bv))+arc(h,L?x:a,bv)+(L?to(x,hi-r):to(a,lo-f)+arc(f,a-f,lo,0)+to(x+r,lo)+arc(r,x,lo+r)+to(x,hi-r))+arc(r,x+r,hi)+'Z')}
+function show(k){open=open===k?null:k;for(const i of MENUS){$('t-'+i).hidden=open!==i;$('b-'+i).setAttribute('aria-expanded',open===i)}if(open==='hist'){note(1);strip()}tools();place();quiet();ask()}
+for(const i of MENUS)$('b-'+i).addEventListener('click',()=>show(i));
+for(const i of['spin','dice','many'])$(i).addEventListener('click',()=>{if(open)show(open)});
+const tray=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.dataset.v)});
+const look=o=>{Object.assign(S,o);sync();if(!lift)settle();note(1)},again=o=>{Object.assign(S,o);sync();note(1);if(!lift)begin(1.7)};
+tray('themes',v=>look(v==='rain'||v==='full'?{rain:v==='full'?v:true,...(S.mix==='one'?{mix:'blend'}:{})}:{rain:false,theme:v}));tray('mix',v=>look({mix:v}));tray('by',v=>look({by:v}));tray('pen',v=>look({pen:v}));
+tray('mode',v=>{if(all){show(open);lookAll(v)}else again({mode:v})});tray('turn',v=>again({n:+v}));
+$('ground').addEventListener('click',()=>look({ground:S.ground==='light'?'dark':'light'}));
+$('spin').addEventListener('click',()=>{H.move=!H.move;rest=H.move?-1e9:rest;keep();ask()});
+$('many').addEventListener('click',()=>all&&!all.to?lookAll(S.mode):lookAll(true));
+$('grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(open)return show(open);lookAll(b.dataset.v)}); /* with a menu open, a tap only closes it */
+$('undo').addEventListener('click',()=>step(-1));$('redo').addEventListener('click',()=>step(1));
+$('reset').addEventListener('click',()=>{H.move=true;again(JSON.parse(lookOf(base)));keep()});
+const any=a=>a[Math.floor(Math.random()*a.length)],R01=(a,b)=>+(a+Math.random()*(b-a)).toFixed(2);
+$('dice').addEventListener('click',()=>{const mode=any(['bloom','bloom','kaleido','shrink','edges','disk','disk','sunflower','sunflower','whirl','whirl','branches','dragon']),o={mode,n:mode==='shrink'?any([3,4,5,6]):mode==='edges'||mode==='branches'?any([3,4,5,6]):any([4,5,6,8,8,12]),size:{...S.size,[mode]:mode==='edges'?any([.4,.6,.8]):mode==='branches'?R01(.5,.8):R01(.25,.7)},tw:{...S.tw,[mode]:mode==='branches'?R01(.1,.4):mode==='sunflower'||mode==='dragon'?any([0,0,0,R01(0,1)]):any([0,.25,.5,.5,R01(0,1)])},theme:any(Object.keys(THEMES)),rain:any([false,false,false,true,'full']),ground:any(['dark','dark','light']),mix:any(['blend','blend','two']),by:any(['copy','round','round','distance']),pen:any(['thin','mid','mid','mid','bold','fill'])};
+ if(!S.strokes.length)o.strokes=any(STARTS);lift=0;again(o)});
+
+/* ---------- Labels: rest the mouse on a button, or hold a finger on it. A hold only shows the name; it does not press */
+{const tip=$('tip');let wait,held=false,on=null;
+ const hide=()=>{clearTimeout(wait);on=null;tip.classList.remove('on')};
+ const name=b=>{if(!b.isConnected)return;on=b;tip.textContent=b.getAttribute('aria-label');const q=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;const by=side&&b.closest('#dock');tip.style.transform=by?`translate(${Math.round(q.right+10)}px,${Math.round(q.top+q.height/2-h/2)}px)`:`translate(${Math.round(clamp(q.left+q.width/2-w/2,8,innerWidth-w-8))}px,${Math.round(Math.max(8,q.top-h-9))}px)`;tip.classList.add('on')};
+ const over=e=>e.target.closest?.('#ui button');
+ addEventListener('pointerover',e=>{const b=over(e);if(e.pointerType!=='mouse'||b===on)return;const quick=on;hide();if(b)wait=setTimeout(name,quick?60:450,b)});
+ document.documentElement.addEventListener('pointerleave',hide);
+ addEventListener('pointerdown',e=>{hide();held=false;const b=over(e);if(b&&e.pointerType!=='mouse')wait=setTimeout(()=>{held=true;name(b)},420)},true);
+ for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(e.pointerType==='mouse')return;clearTimeout(wait);if(held)wait=setTimeout(hide,900)},true);
+ addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}else hide()},true);
+ addEventListener('focusin',e=>{const b=over(e);if(b?.matches(':focus-visible'))name(b)});addEventListener('focusout',hide);
+ $('ui').addEventListener('contextmenu',e=>e.preventDefault())}
+
+/* ---------- Fingers: one draws, a tap grows it again, two pinch and turn. The ring on screen does the same for a mouse */
+const touch=new Map(),unit=e=>{const w=art.clientWidth,h=art.clientHeight,U=Math.min(w,h)/2;return[+((e.clientX-w/2)/U).toFixed(3),+((e.clientY-h/2)/U).toFixed(3)]};
+let first=null,two=null,drag=false,shut=false;
+const tune=(size,tw)=>{S.size={...S.size,[S.mode]:clamp(size,0,1)};if(S.mode!=='edges')S.tw={...S.tw,[S.mode]:((tw%1)+1)%1};grow=0;scene(art.clientWidth,art.clientHeight);P=N;quiet();ask();note()};
+const pair=()=>{const[a,b]=[...touch.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),a:Math.atan2(b[1]-a[1],b[0]-a[0])}};
+art.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();if(all){if(open)show(open);return}try{art.setPointerCapture(e.pointerId)}catch{}const q=unit(e);touch.set(e.pointerId,q);if(lift)lift=1e15; /* hold the pause while a finger is down */
+ if(touch.size===2){live=null;first=null;if(S.strokes.length&&!lift)two={...pair(),s:pos(),t:S.tw[S.mode]};quiet();ask();return}if(touch.size>2)return;
+ if(open==='rep'&&S.strokes.length){const w=art.clientWidth,h=art.clientHeight,U=Math.min(w,h)/2,k=knobAt(w,h);if(Math.hypot(q[0]*U-k[0],q[1]*U-k[1])<34){drag=true;return}}
+ if(open){show(open);shut=true} /* a tap elsewhere only closes the menu; a drag closes it and draws */
+ first=q});
+art.addEventListener('pointermove',e=>{if(!touch.has(e.pointerId))return;const q=unit(e);touch.set(e.pointerId,q);
+ if(two){if(touch.size===2){const p=pair();let t=p.a-two.a;tune(two.s+Math.log2(p.d/two.d||1)*.35,two.t+t/TAU*(S.n/4))}return}
+ if(drag){const dy=q[1]-dialY*2/Math.min(art.clientWidth,art.clientHeight);return tune((Math.hypot(q[0],dy)/dialK-.22)/.6,(Math.atan2(dy,q[0])+Math.PI/2)/TAU)}
+ const U=Math.min(art.clientWidth,art.clientHeight)/2;
+ if(first&&dist(first,q)*U>7){if(!lift||from===null){note(1);from=H.i;S.strokes=[]}grow=0;P=0;z=vel=0;live=[first];first=null;quiet()} /* a new line after it has grown starts a new drawing; within the pause it adds to this one */
+ if(live){const l=e.getCoalescedEvents?.()||[];for(const c of l.length?l:[e]){const z=unit(c);if(dist(z,live[live.length-1])*U>2)live.push(z)}P=0;ask()}});
+const up=e=>{if(!touch.delete(e.pointerId))return;if(two){if(touch.size<1)two=null;return}
+ if(live){S.strokes=[...S.strokes,live];live=null;P=0;z=vel=0;lift=performance.now();sync();note(1)}
+ else if(lift)lift=performance.now();else if(first&&!shut&&e.type==='pointerup')begin(1);
+ first=null;drag=shut=false;ask()};
+art.addEventListener('pointerup',up);art.addEventListener('pointercancel',up);
+art.addEventListener('wheel',e=>{e.preventDefault();if(!S.strokes.length||lift||live||all)return;const v=(e.deltaY||e.deltaX)*(e.deltaMode?16:1);e.shiftKey||e.altKey?tune(pos(),S.tw[S.mode]+v/2400):tune(pos()-v/2400,S.tw[S.mode])},{passive:false});
+art.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(open)show(open);else if(all)lookAll(S.mode)}if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();step(e.shiftKey?1:-1)}});
+
+/* ---------- Saving. No words: the button glows when it worked and shakes when it did not */
+let dl=null;const say=(b,good,t)=>{$('say').textContent=t;b.classList.remove('good','bad');void b.offsetWidth;b.classList.add(good?'good':'bad')};
+const whole=f=>{const p=P,g=grow;scene(art.clientWidth,art.clientHeight);P=N;try{return f(art.clientWidth,art.clientHeight)}finally{P=p;grow=g}};
+/* where the app cannot save files, the picture opens on its own, to press and hold */
+const hold=blob=>{URL.revokeObjectURL($('shot').src);$('shot').src=URL.createObjectURL(blob);$('pic').hidden=false};
+$('pic').addEventListener('click',()=>{$('pic').hidden=true});
+async function store(b,filename,blob){
+ if(dl)try{await dl.save({filename,data:blob});return say(b,1,'Saved '+filename)}catch(e){if(e?.code==='declined'||e?.code==='rate_limited')return say(b,0,'That was not saved')}
+ if(/svg$/.test(filename))try{await navigator.clipboard.writeText(await blob.text());return say(b,1,'SVG code copied')}catch{return say(b,0,'Saving is not available here')}
+ hold(blob);say(b,1,'Press and hold the picture to save it')}
+const need=b=>S.strokes.length||(say(b,0,'Draw something first'),0);
+$('svg').addEventListener('click',e=>{const b=e.currentTarget;if(need(b))store(b,'thallo.svg',new Blob([whole(toSVG)],{type:'image/svg+xml'}))});
+$('jpg').addEventListener('click',e=>{const b=e.currentTarget;if(!need(b))return;const c=document.createElement('canvas');
+ if(all){const w=art.clientWidth,h=art.clientHeight,d=clamp(2800/Math.max(w,h),1.5,4),px=boxes(w,h,true)[0].w*d/w,pics=ORDER.map(m=>{const q=document.createElement('canvas');tile(q,m,w,h,px);return q});c.width=Math.round(w*d);c.height=Math.round(h*d);sheet(c.getContext('2d'),w,h,d,0,0,i=>pics[i],true)}
+ else whole((w,h)=>{const d=clamp(2800/Math.max(w,h),1.5,4);c.width=Math.round(w*d);c.height=Math.round(h*d);const keep=paint.layer;paint.layer=null;paint(c.getContext('2d'),w,h,d);paint.layer=keep});
+ c.toBlob(x=>x?store(b,'thallo.jpg',x):say(b,0,'That was too large'),'image/jpeg',.94)});
+
+/* The GIF is one full loop of the finished piece moving, so it plays forever without a jump */
+let making=false;
+$('gif').addEventListener('click',async e=>{const b=e.currentTarget;if(making||!need(b))return;making=true;b.classList.add('busy');b.style.setProperty('--p',0);$('say').textContent='Making the animation';
+ try{
+  const{GIFEncoder,quantize,applyPalette}=await import('./gifenc.js');
+  const w=art.clientWidth,h=art.clientHeight,d=Math.min(1.5,680/Math.max(w,h)),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=Math.round(w*d);c.height=Math.round(h*d);
+  const look0={...structuredClone(JSON.parse(lookOf(S))),strokes:S.strokes,id:S.id};let layer=null;
+  const shot=at=>{const was=[S,P,N,grow,live,z,paint.layer,sketch.of,sketch.was];S=look0;live=null;paint.layer=layer;z=at;P=1e6;scene(w,h);P=N;paint(x,w,h,d);layer=paint.layer;const L=loopLength();[S,P,N,grow,live,z,paint.layer,sketch.of,sketch.was]=was;return L};
+  const loop=shot(0),pix=()=>x.getImageData(0,0,c.width,c.height).data,frames=clamp(Math.round(loop/PACE*1000/60),24,200);
+  /* colors: one shared set, taken from two moments in the loop */
+  const a=pix();shot(loop*.37);const y=pix(),both=new Uint8ClampedArray(a.length+y.length);both.set(a);both.set(y,a.length);const pal=quantize(both,S.by==='distance'||S.pen==='fill'?160:96,{format:'rgb565'}).slice(0,255);
+  const g0=rgb(tokens(look0)[0]).map(v=>Math.round(v*255));let near=0,bd=1e9;pal.forEach((q,i)=>{const v=(q[0]-g0[0])**2+(q[1]-g0[1])**2+(q[2]-g0[2])**2;if(v<bd){bd=v;near=i}});pal[near]=g0;const CLEAR=pal.length;pal.push([0,0,0]);const map=pal.slice(0,CLEAR);
+  const gif=GIFEncoder();let prevI=null;
+  const turns=['kaleido','shrink','branches'].includes(look0.mode),FADE=10,under=document.createElement('canvas');under.width=c.width;under.height=c.height;
+  for(let i=0;i<frames;i++){const at=loop*i/frames,late=turns?(i-(frames-FADE))/FADE:0;
+   if(late>0){shot(at);under.getContext('2d').drawImage(c,0,0);shot(at-loop);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1-late;x.drawImage(under,0,0);x.globalAlpha=1}else shot(at); /* overlapping copies swap places over a turn, so the end melts into the start */
+   const idx=applyPalette(pix(),map,'rgb565');let out=idx;
+   if(prevI){out=new Uint8Array(idx.length);for(let k=0;k<idx.length;k++)out[k]=idx[k]===prevI[k]?CLEAR:idx[k]}
+   prevI=idx;gif.writeFrame(out,c.width,c.height,{palette:i?undefined:pal,delay:60,repeat:0,transparent:!!i,transparentIndex:CLEAR,dispose:1});
+   b.style.setProperty('--p',Math.round((i+1)/frames*100));await new Promise(r=>setTimeout(r))}
+  gif.finish();b.classList.remove('busy');await store(b,'thallo.gif',new Blob([gif.bytes()],{type:'image/gif'}));
+ }catch(err){console.error(err);say(b,0,'The animation could not be made')}finally{making=false;b.classList.remove('busy')}});
+
+/* ---------- Start */
+const start=d=>{dockSide();let h=null;const good=v=>{try{return ok(v)?v:null}catch{return null}};h=good(d?.H);
+ if(!h)try{h=good(JSON.parse(localStorage.getItem(KEY)))}catch{}
+ if(!h)try{const o=JSON.parse(localStorage.getItem('thallo:v2'));if(THEMES[o?.theme]&&Array.isArray(o.strokes)&&o.strokes.length){S={...S,...o,id:0}}}catch{} /* a drawing from the version before */
+ if(h){H=h;H.move??=!still.matches;const gold=l=>{const o=JSON.parse(l);if(!('disk'in o.size)){if(o.size.bloom===.42)o.size.bloom=base.size.bloom;if(o.size.shrink===.5)o.size.shrink=base.size.shrink}o.size={...base.size,...o.size};o.tw={...base.tw,...o.tw};return lookOf(o)};H.line.forEach(e=>e.l=gold(e.l));for(const o of Object.values(H.shapes))o.looks=[...new Set(o.looks.map(gold))];const e=H.line[H.i];S={...JSON.parse(e.l),strokes:H.shapes[e.id].strokes,id:e.id}}else note(1);
+ sync();if(S.strokes.length)begin(1.6)};
+const ro=new ResizeObserver(()=>{dockSide();thumbs.clear();place();layGrid();lift||grow?ask():settle();if(open==='hist')strip()});ro.observe(art);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({H}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+(async()=>{try{dl=await window.claude?.use?.('downloads')??null}catch{}})();
+}
+</script>
+</body>
+</html>
