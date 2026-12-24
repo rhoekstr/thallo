@@ -7,7 +7,7 @@ import{note,step}from'./history.js';
 import{sync,show}from'./menus.js';
 import{flyInto}from'./overview.js';
 
-const touch=new Map(),half=()=>Math.min(art.clientWidth,art.clientHeight)/2,unit=e=>{const w=art.clientWidth,h=art.clientHeight,U=half();return[+((e.clientX-w/2)/U).toFixed(3),+((e.clientY-h/2)/U).toFixed(3)]};
+const touch=new Map(),half=()=>Math.min(art.clientWidth,art.clientHeight)/2,unit=e=>{const w=art.clientWidth,h=art.clientHeight,U=half();return[+((e.clientX-w/2)/U).toFixed(3),+((e.clientY+A.bleed-h/2)/U).toFixed(3)]};
 let first=null,two=null,drag=false,shut=false;
 const twist=()=>A.S.tw[A.S.mode];
 const tune=(size,tw)=>{const{S}=A;S.size={...S.size,[S.mode]:clamp(size,0,1)};if(S.mode!=='edges')S.tw={...S.tw,[S.mode]:((tw%1)+1)%1};A.grow=0;measure();A.P=A.N;quiet();ask();note()};
@@ -32,4 +32,6 @@ const up=e=>{if(!touch.delete(e.pointerId))return;if(two){if(touch.size<1)two=nu
 art.addEventListener('pointerup',up);art.addEventListener('pointercancel',up);
 art.addEventListener('wheel',e=>{e.preventDefault();if(!A.S.strokes.length||A.lift||A.live||A.all)return;const v=(e.deltaY||e.deltaX)*(e.deltaMode?16:1);e.shiftKey||e.altKey?tune(pos(A.S),twist()+v/2400):tune(pos(A.S)-v/2400,twist())},{passive:false});
 art.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(A.open)show(A.open);else if(A.all)flyInto(A.S.mode)}if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();step(e.shiftKey?1:-1)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(A.open)show(A.open);else if(A.all)flyInto(A.S.mode)}if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();step(e.shiftKey?1:-1)}
+ /* the ring, for people without a pointer: up and down for size, left and right for twist */
+ const by={ArrowUp:[.04,0],ArrowDown:[-.04,0],ArrowRight:[0,1/36],ArrowLeft:[0,-1/36]}[e.key];if(by&&A.open==='rep'&&A.S.strokes.length&&!A.lift&&!A.live&&!A.all){e.preventDefault();tune(pos(A.S)+by[0],twist()+by[1])}});

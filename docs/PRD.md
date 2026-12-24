@@ -162,7 +162,7 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 - Success glows and failure shakes. Announce both to screen readers.
 - Prototype GIFs ran from 2 to 8 MB. The rainbow bloom is the largest because its colors take seven rounds to repeat.
 
-**Web:** offer the file through the system share sheet when `navigator.canShare({files})` allows it, otherwise download it. If neither works, show the picture full screen to press and hold. Safari has [dropped its save-to-Photos option for images before](https://developer.apple.com/forums/thread/729782), so check this on a real iPhone.
+**Web:** on a touch screen, offer the file through the system share sheet when `navigator.canShare({files})` allows it. Everywhere else, download it, because a computer's share sheet may have no way to save a file. If neither works, show the picture full screen to press and hold. If a slow GIF outlasts the tap's permission to share, show the picture, and a tap on it opens the share sheet. Safari has [dropped its save-to-Photos option for images before](https://developer.apple.com/forums/thread/729782), so check this on a real iPhone.
 
 **iPhone:** save photos and GIFs straight to Photos with add-only permission, and offer the share sheet for all three.
 
@@ -214,15 +214,15 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 
 ## 12. Quality bar
 
-**Both apps**
-- [ ] Copy 0 of round 0 sits exactly on the user's lines when growth begins, in every style.
-- [ ] Every scene in `fixtures/scenes.json` matches within the tolerance in `docs/ENGINE.md`.
-- [ ] Every style loops: the frame at one full loop matches the frame at zero. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs melt the last 10 frames into the first to hide it.
-- [ ] 60 frames a second in all nine styles on the target phone, and at least 30 in the all-styles view.
-- [ ] Works fully in airplane mode.
-- [ ] With Reduce Motion on: no growth animation, motion starts off, zooms are instant.
-- [ ] Every control works with VoiceOver, and on the web with a keyboard.
-- [ ] Touch targets are at least 44 points where the screen allows. The prototype drops to 38 px in some side menus. Improve that if you can without crowding.
+**Both apps.** Ticks are for the web app so far (W3, December 24, 2026). The iPhone app has to earn its own.
+- [x] Copy 0 of round 0 sits exactly on the user's lines when growth begins, in every style.
+- [x] Every scene in `fixtures/scenes.json` matches within the tolerance in `docs/ENGINE.md`.
+- [x] Every style loops: the frame at one full loop matches the frame at zero. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs melt the last 10 frames into the first to hide it. In kaleidoscope and shrink, colored by copy, crossing lines can also swap which color is on top once a loop. The prototype does the same.
+- [ ] 60 frames a second in all nine styles on the target phone, and at least 30 in the all-styles view. *Needs a real iPhone.*
+- [x] Works fully in airplane mode. *Tested with the server off. An app installed on the home screen must be opened once with a connection first, because iOS gives it separate storage.*
+- [x] With Reduce Motion on: no growth animation, motion starts off, zooms are instant.
+- [ ] Every control works with VoiceOver, and on the web with a keyboard. *Keyboard works and every control has a name. VoiceOver itself is not tested yet.*
+- [x] Touch targets are at least 44 points where the screen allows. The prototype drops to 38 px in some side menus. The web app is 44 or more at all four touch sizes below.
 
 **Screens to check:** 320 × 568, 390 × 844 upright and on its side, 820 × 1180, 1280 × 800.
 

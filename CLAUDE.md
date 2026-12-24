@@ -16,10 +16,12 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
   - `draw/`: turns a scene into canvas or SVG.
   - `app/`: buttons, gestures, history and saving.
   - `shared/`: plain data both apps use. Change themes, defaults, timing and names here only.
-- `tests/`: engine tests. Run `node --test tests/*.mjs` after any change to `web/engine/`, `web/draw/` or `web/shared/`.
+  - `sw.js`: offline use. It lists every file in `web/`.
+- `tools/stamp.mjs`: updates that list. Run `node tools/stamp.mjs` after any change in `web/`, or people keep the old version. A test fails if you forget.
+- `tests/`: Run `node --test tests/*.mjs` after any change in `web/`.
 - `ios/`: the iPhone app goes here.
 
-Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`.
+Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`. Offline use is off at `localhost` so edits show up; open http://127.0.0.1:8000 to test it.
 
 ## Rules
 - Work one milestone at a time from PRD section 14. Stop after each, show the result, and wait for a go-ahead.

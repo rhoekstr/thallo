@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <title>Thallo</title>
 <meta name="description" content="Draw something and watch it bloom. A free drawing toy by Awry Labs.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'">
+<meta name="theme-color" content="#171B22" id="tint">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app/main.js"></script>
 </head>
@@ -49,7 +56,7 @@
  </div>
 </div>
 <div id="tip" aria-hidden="true"></div>
-<div id="pic" hidden><img id="shot" alt="Your picture. Press and hold it to save."></div>
+<div id="pic" role="dialog" aria-label="Your picture" hidden><img id="shot" tabindex="-1" alt="Your picture. Press and hold it to save."></div>
 <p class="sr" id="say" role="status"></p>
 
 </body>

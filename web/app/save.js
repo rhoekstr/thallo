@@ -14,12 +14,24 @@ const say=(b,good,t)=>{$('say').textContent=t;b.classList.remove('good','bad');v
 const need=b=>A.S.strokes.length||(say(b,0,'Draw something first'),0);
 /* the piece as it is now, but with every round grown */
 const whole=f=>{const w=art.clientWidth,h=art.clientHeight,sc=scene(run(),w,h);return f(run({P:sc.N}),w,h)};
-/* where the app cannot save files, the picture opens on its own, to press and hold */
-const hold=blob=>{URL.revokeObjectURL($('shot').src);$('shot').src=URL.createObjectURL(blob);$('pic').hidden=false};
-$('pic').addEventListener('click',()=>{$('pic').hidden=true});
-async function store(b,filename,blob){ /* sharing and downloading arrive with milestone W3 */
- if(/svg$/.test(filename))try{await navigator.clipboard.writeText(await blob.text());return say(b,1,'SVG code copied')}catch{return say(b,0,'Saving is not available here')}
- hold(blob);say(b,1,'Press and hold the picture to save it')}
+/* A phone gets the share sheet, which holds Save Image. A computer gets a download, since its share sheet has no way to save a file. */
+const touchFirst=matchMedia('(pointer:coarse)');
+async function store(b,name,blob){
+ const file=new File([blob],name,{type:blob.type});
+ if(touchFirst.matches&&navigator.canShare?.({files:[file]}))return share(b,file);
+ if('download'in HTMLAnchorElement.prototype){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return say(b,1,'Saved '+name)}
+ present(b,file,false)}
+async function share(b,file){
+ try{await navigator.share({files:[file]});close();say(b,1,'Shared '+file.name)}
+ catch(e){if(e.name==='AbortError')$('say').textContent='Not saved';else present(b,file,e.name==='NotAllowedError')}} /* a slow GIF outlasts the tap that asked for it, and sharing needs a fresh one */
+/* The picture on its own, full screen. A tap on it shares it, when that is possible. Pressing and holding saves it. A tap beside it, or Escape, closes it. */
+let shown=null;
+function present(b,file,tap){
+ URL.revokeObjectURL($('shot').src);$('shot').src=URL.createObjectURL(file);shown={b,file,tap};
+ $('shot').alt=tap?'Your picture. Tap to share or save it.':'Your picture. Press and hold it to save.';$('pic').hidden=false;$('shot').focus();$('say').textContent=tap?'Ready. Tap the picture to share or save it':'Press and hold the picture to save it'}
+function close(){if(!shown)return;$('pic').hidden=true;shown.b.focus({preventScroll:true});shown=null}
+$('pic').addEventListener('click',e=>{if(e.target===$('shot')&&shown?.tap)share(shown.b,shown.file);else close()});
+addEventListener('keydown',e=>{if(!shown)return;if(e.key==='Escape'){e.stopImmediatePropagation();close()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();$('shot').click()}else if(e.key==='Tab')e.preventDefault()},true);
 
 $('svg').addEventListener('click',e=>{const b=e.currentTarget;if(need(b))store(b,'thallo.svg',new Blob([whole(toSVG)],{type:'image/svg+xml'}))});
 $('jpg').addEventListener('click',e=>{const b=e.currentTarget;if(!need(b))return;const c=document.createElement('canvas');

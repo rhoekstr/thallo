@@ -20,6 +20,7 @@ export const A={
  prev:0,           /* time of the last frame */
  open:null,        /* the open menu */
  all:null,         /* the all-styles view, see overview.js */
+ bleed:0,          /* how far the canvas runs past the top and bottom of the page, to sit under Safari's toolbar on a phone */
  side:false,       /* buttons down the left side instead of along the bottom */
  dialY:0,dialK:1   /* the ring moves and shrinks to stay clear of the open menu */
 };

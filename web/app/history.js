@@ -26,7 +26,9 @@ export const forgetThumbs=()=>thumbs.clear();
 function thumb(c,id,l){const m=Math.min(art.clientWidth,art.clientHeight),S={...JSON.parse(l),strokes:A.H.shapes[id].strokes,id};c.width=c.height=136;paint(c.getContext('2d'),finished({S,live:null,z:0,bolder:2.4},m,m),m,m,136/m,{c:null})}
 export function strip(){ /* one small picture for each look tried on this drawing, oldest first */
  const{S,H}=A,box=$('strip'),looks=S.strokes.length&&A.from===null?H.shapes[S.id]?.looks||[]:[],now=lookOf(S),mine=++job,todo=[];box.hidden=!looks.length;
+ const held=[...box.children].indexOf(document.activeElement);
  box.replaceChildren(...looks.map((l,i)=>{const b=document.createElement('button'),k=S.id+l;let c=thumbs.get(k);if(!c){c=document.createElement('canvas');thumbs.set(k,c);todo.push([c,S.id,l])}b.append(c);b.setAttribute('role','radio');b.setAttribute('aria-label','Picture '+(i+1));b.setAttribute('aria-checked',l===now);b.addEventListener('click',()=>look(JSON.parse(l)));return b}));
+ if(held>=0)box.children[held]?.focus({preventScroll:true});
  box.querySelector('[aria-checked=true]')?.scrollIntoView({inline:'nearest',block:'nearest'});place();
  const next=()=>{const t=todo.pop();if(!t)return;if(mine!==job||!A.H.shapes[t[1]]){for(const u of[t,...todo])thumbs.delete(u[1]+u[2]);return}thumb(...t);setTimeout(next)};setTimeout(next);
  if(thumbs.size>240)for(const k of[...thumbs.keys()].slice(0,80))thumbs.delete(k)}

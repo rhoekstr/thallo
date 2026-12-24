@@ -1,0 +1,19 @@
+/* The rules the web app has to keep: a current offline list, no outside requests, and an engine with no browser calls. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {stamped} from '../tools/stamp.mjs';
+import {scene} from '../web/engine/scene.js';
+import {base,ORDER,STARTS} from '../web/engine/design.js';
+
+const WEB=new URL('../web/',import.meta.url),read=f=>fs.readFileSync(new URL(f,WEB),'utf8');
+const code=fs.readdirSync(WEB,{recursive:true}).filter(f=>/\.(js|html|css|json|webmanifest)$/.test(f)&&!f.startsWith('vendor'));
+
+test('offline list is current (if not, run node tools/stamp.mjs)',()=>assert.equal(read('sw.js'),stamped()));
+test('nothing points outside the app',()=>{for(const f of code)assert.deepEqual((read(f).match(/https?:\/\/[^\s"'`)]+/g)||[]).filter(u=>u!=='http://www.w3.org/2000/svg'),[],f)});
+test('the engine makes no browser calls',()=>{for(const f of code.filter(f=>f.startsWith('engine')))assert.doesNotMatch(read(f),/\b(document|window|localStorage|performance|navigator|requestAnimationFrame|matchMedia)\b/,f)});
+test('growth starts exactly on the drawing',()=>{for(const mode of ORDER)for(const strokes of STARTS){
+ const [w,h]=[390,844],sc=scene({S:{...base,strokes,mode},P:0,z:0},w,h);
+ if(sc.put){const seen=sc.put.filter(c=>c.a>0),c=seen[0];assert.equal(seen.length,1,mode);for(const[got,want]of[[c.x,0],[c.y,0],[c.s,w/2],[c.r,0]])assert.ok(Math.abs(got-want)<1e-9,mode)}
+ else if(sc.curves){assert.equal(sc.curves.length,1,mode);sc.curves[0].L.forEach((l,j)=>l.forEach((p,i)=>{for(const d of[0,1])assert.ok(Math.abs(p[d]-sc.k.lines[j][i][d]*w/2)<1e-9,mode)}))}
+ else assert.equal(sc.edges.raw,1,mode)}}); /* edges shows the raw drawing at first */

@@ -3,7 +3,7 @@ import{clamp}from'../engine/math.js';
 import{tokens,stops,rgb,lum}from'../engine/color.js';
 import{THEMES,SPECTRUM,NAME,COPIES,STARTS,TIMING,base}from'../engine/design.js';
 import{shuffle,starter}from'../engine/shuffle.js';
-import{A,$,lookOf}from'./state.js';
+import{A,$,art,lookOf}from'./state.js';
 import{ask,begin,settle,quiet}from'./stage.js';
 import{note,keep,step,strip}from'./history.js';
 import{layGrid,lookAll,flyInto}from'./overview.js';
@@ -18,8 +18,9 @@ $('by').innerHTML=Object.keys(BY).map(k=>opt(k,NAME[k],BY[k])).join('');
 
 /* make the whole interface show the current look */
 export function sync(){
- const{S}=A,t=tokens(S),R=document.documentElement.style,L=lum(t[0])>.3;R.setProperty('--g',rgb(t[0]).map(v=>Math.round(v*255)).join(' '));R.setProperty('--ink',t[7]);R.setProperty('--accent',t[4]);R.colorScheme=L?'light':'dark';
- const g=L?'l':'d';$('themes').innerHTML=opt('rain','Soft rainbow',trio([THEMES.rose[g][4],THEMES.amber[g][4],THEMES.blue[g][4]]))+opt('full','True rainbow',I(SPECTRUM[g].map((c,i)=>`<path d="M${1.5+i*1.35} 18.500a${10.5-i*1.35} ${10.5-i*1.35} 0 0 1 ${21-i*2.7} 0" stroke="${c}" stroke-width="1.450" stroke-linecap="butt"/>`).join('')))+Object.entries(THEMES).map(([k,v])=>{const c=v[g]||v.d;return opt(k,v.n,trio([c[2],c[4],c[5]],c[0]))}).join('');
+ const{S}=A,t=tokens(S),R=document.documentElement.style,L=lum(t[0])>.3;R.setProperty('--g',rgb(t[0]).map(v=>Math.round(v*255)).join(' '));R.setProperty('--ink',t[7]);R.setProperty('--accent',t[4]);R.colorScheme=L?'light':'dark';$('tint').content=t[0];
+ const g=L?'l':'d',held=$('themes').contains(document.activeElement)&&document.activeElement.dataset.v;$('themes').innerHTML=opt('rain','Soft rainbow',trio([THEMES.rose[g][4],THEMES.amber[g][4],THEMES.blue[g][4]]))+opt('full','True rainbow',I(SPECTRUM[g].map((c,i)=>`<path d="M${1.5+i*1.35} 18.500a${10.5-i*1.35} ${10.5-i*1.35} 0 0 1 ${21-i*2.7} 0" stroke="${c}" stroke-width="1.450" stroke-linecap="butt"/>`).join('')))+Object.entries(THEMES).map(([k,v])=>{const c=v[g]||v.d;return opt(k,v.n,trio([c[2],c[4],c[5]],c[0]))}).join('');
+ if(held)$('themes').querySelector(`[data-v=${held}]`).focus({preventScroll:true});
  const on=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));
  on('themes',S.rain==='full'?'full':S.rain?'rain':S.theme);on('mix',S.mix);on('by',S.by);on('mode',S.mode);on('turn',S.n);on('pen',S.pen);
  $('b-pal').innerHTML=trio(three(stops(S,t),S.rain));$('b-rep').innerHTML=ICON[S.mode];$('b-pen').innerHTML=PENS[S.pen];
@@ -29,7 +30,11 @@ export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disa
 
 /* u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side */
 const MENUS=['hist','pal','rep','pen','out'];
-export function dockSide(){const w=innerWidth,h=innerHeight;A.side=h>w&&(w<560||matchMedia('(pointer:coarse)').matches);document.body.classList.toggle('side',A.side)}
+const IPHONE=CSS.supports('-webkit-touch-callout','none');
+export function dockSide(){const w=innerWidth,h=innerHeight;A.side=h>w&&(w<560||matchMedia('(pointer:coarse)').matches);document.body.classList.toggle('side',A.side);
+ /* Safari on an iPhone leaves room for its bars. Make the canvas as tall as the whole screen, still centered on the page.
+    Installed on the home screen there are no bars, so this comes out as 0 */
+ A.bleed=IPHONE&&A.side&&w<560?Math.max(0,Math.round((screen.height-h)/2)):0;art.style.top=-A.bleed+'px';art.style.height=A.bleed?h+2*A.bleed+'px':''}
 export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden',!open);if(!open)return;const t=$('t-'+open),b=$('b-'+open).getBoundingClientRect(),long=side?innerHeight:innerWidth,tu=side?t.offsetHeight:t.offsetWidth,tv=side?t.offsetWidth:t.offsetHeight,
   bu=side?b.top+b.height/2:b.left+b.width/2,bv=side?b.left+b.width/2:innerHeight-b.top-b.height/2,h=b.width/2+6,r=24,f=11,m=8;
  let x=clamp(bu-tu/2,m,Math.max(m,long-m-tu));if(bu-h-x<r+f)x=Math.max(0,bu-h);if(x+tu-bu-h<r+f)x=bu+h-tu;x=Math.round(x);
@@ -38,7 +43,7 @@ export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden
  const p=(u,v)=>side?`${v} ${u}`:`${u} ${innerHeight-v}`,to=(u,v)=>'L'+p(u,v),arc=(q,u,v,w=1)=>`A${q} ${q} 0 0 ${w} ${p(u,v)}`;
  o.firstElementChild.setAttribute('d','M'+p(x+r,hi)+to(X-r,hi)+arc(r,X,hi-r)+(R?to(X,bv):to(X,lo+r)+arc(r,X-r,lo)+to(c+f,lo)+arc(f,c,lo-f,0)+to(c,bv))+arc(h,L?x:a,bv)+(L?to(x,hi-r):to(a,lo-f)+arc(f,a-f,lo,0)+to(x+r,lo)+arc(r,x,lo+r)+to(x,hi-r))+arc(r,x+r,hi)+'Z')}
 /* open a menu, or close it if it is the open one */
-export function show(k){A.open=A.open===k?null:k;for(const i of MENUS){$('t-'+i).hidden=A.open!==i;$('b-'+i).setAttribute('aria-expanded',A.open===i)}if(A.open==='hist'){note(1);strip()}tools();place();quiet();ask()}
+export function show(k){const was=A.open;if(was&&$('t-'+was).contains(document.activeElement))$('b-'+was).focus({preventScroll:true});A.open=A.open===k?null:k;for(const i of MENUS){$('t-'+i).hidden=A.open!==i;$('b-'+i).setAttribute('aria-expanded',A.open===i)}if(A.open==='hist'){note(1);strip()}tools();place();quiet();ask()}
 for(const i of MENUS)$('b-'+i).addEventListener('click',()=>show(i));
 for(const i of['spin','dice','many'])$(i).addEventListener('click',()=>{if(A.open)show(A.open)});
 
