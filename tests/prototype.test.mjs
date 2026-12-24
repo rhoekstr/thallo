@@ -29,7 +29,10 @@ const same=(a,b,what)=>{if(a!==b){let i=0;while(a[i]===b[i])i++;assert.fail(`${w
 
 test('shared values',()=>{
  for(const k in old.THEMES)assert.deepEqual({...THEMES[k],l:THEMES[k].l??null},{...old.THEMES[k],l:old.THEMES[k].l??null});
- const{both,...names}=NAME;assert.equal(both,'Color by copy and round');assert.deepEqual(names,old.NAME);assert.deepEqual(base,old.base);same(JSON.stringify([STARTS,HINT]),JSON.stringify([old.STARTS,old.HINT]),'shapes') /* as text, since JSON has no negative zero */});
+ const{both,...names}=NAME;assert.equal(both,'Color by copy and round');assert.deepEqual(names,old.NAME);assert.deepEqual(base,old.base);
+ /* The stored shapes were worked out on a Mac. Other machines round the last digit of a sine differently, so allow for that here. */
+ const shape=(a,b,at)=>{if(typeof b==='number')return assert.ok(Math.abs(a-b)<=1e-12,`${at}: got ${a}, want ${b}`);assert.equal(a.length,b.length,at);b.forEach((v,i)=>shape(a[i],v,`${at}[${i}]`))};
+ shape([STARTS,HINT],[old.STARTS,old.HINT],'shapes')});
 
 for(const mode of ORDER)test(mode,()=>{
  for(let i=0;i<60;i++){
