@@ -135,11 +135,10 @@ Seven for each size, in `screenshots/`, numbered in upload order. The iPhone and
 ## Before submitting
 
 - [x] The privacy policy and an email address are inside the app: tap awryLabs at the top. *Try the email link on a real iPhone. The simulator has no Mail app.*
-- [x] The privacy page covers the iPhone and iPad app. *Live since December 24, 2026. If the app ever stores or sends anything new, change the page first.*
+- [x] The privacy page covers the iPhone, iPad, Mac and watch apps. *Live since December 25, 2026. If the app ever stores or sends anything new, change the page first.*
 - [ ] Test on a real iPhone. See section 12 of the PRD.
 - [ ] Test on a real Apple Watch, with one drawing sent while the iPhone is near and one while it is out of reach.
 - [ ] Test on a real iPad, with a trackpad and an Apple Pencil if there are any.
-- [ ] Change the privacy page: it must cover the Mac and watch apps, and say that Save on the watch sends a drawing to your own iPhone.
 - [x] Make the Mac and watch screenshots.
 - [ ] Robert: check that the name Thallo is free, create the App Store Connect record, and set up signing.
 - [ ] Robert: answer the encryption question when uploading. The app has no encryption code of its own.

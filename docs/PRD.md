@@ -256,7 +256,7 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - `NSPhotoLibraryAddUsageDescription` is set. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
 - The iPhone and watch apps each have a privacy manifest, `PrivacyInfo.xcprivacy`. The watch's declares that it reads the system clock to time its animation. The privacy label should be "Data Not Collected".
 - Apple wants the privacy policy and a way to make contact [inside the app](https://developer.apple.com/app-store/review/guidelines/) (5.1.1 and 1.5). The awryLabs name in the title covers both. Robert chose this on December 24, 2026.
-- The privacy page is at https://awrylabs.com/thallo/privacy/. It covers the web, iPhone and iPad. **Before submitting, it must also cover the Mac and the watch,** including that Save on the watch sends a drawing to the person's own iPhone.
+- The privacy page is at https://awrylabs.com/thallo/privacy/. It covers the web, iPhone, iPad, Mac and Apple Watch. If any of them ever stores or sends anything new, change the page first.
 - The listing, the screenshots and a checklist are in `docs/app-store/`.
 
 ## 11b. Watch app
