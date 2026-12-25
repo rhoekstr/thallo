@@ -1,6 +1,6 @@
 # Thallo: App Store listing
 
-**Draft, December 24, 2026. Nothing here has been submitted.** Paste each block into App Store Connect. Limits are Apple's.
+**Draft, December 25, 2026. Nothing here has been submitted.** Paste each block into App Store Connect. Limits are Apple's.
 
 **The iPhone, iPad, Mac and watch apps ship together,** under one record. In App Store Connect, add macOS as a second platform. The watch app travels inside the iPhone app. The name and subtitle are shared. The Mac has its own description, keywords, screenshots and reviewer notes: see "For the Mac".
 
@@ -122,15 +122,15 @@ The app makes no network requests and works in airplane mode.
 
 ## Screenshots
 
-Seven for each size, in `screenshots/`, numbered in upload order. They are real screens from the app in the simulator, with a caption added.
+Seven for each size, in `screenshots/`, numbered in upload order. The iPhone and iPad ones are real screens from the simulator, with a caption added. The Mac ones are drawn by the app itself at twice the size, because this Mac's display is not sharp enough, with the caption, the window's edge and its three buttons added around them. The watch ones are plain screens, with nothing added.
 
 | Folder | Pixels | Apple's rule |
 | --- | --- | --- |
 | `iphone-6.3` | 1206 × 2622 | Required |
 | `iphone-6.9` | 1320 × 2868 | Optional. Sharper on the largest phones |
 | `ipad-13` | 2064 × 2752 | Required, because the app runs on iPad |
-| Mac, *to make* | 2880 × 1800, or 2560 × 1600 | Required. One to ten |
-| Watch, *to make* | 416 × 496 (46 mm) or 422 × 514 (Ultra 3) | Required. One size for all |
+| `mac` | 2880 × 1800 | Required for the Mac. One to ten |
+| `watch-46` | 416 × 496 | Required for the watch. One size for all |
 
 ## Before submitting
 
@@ -140,7 +140,7 @@ Seven for each size, in `screenshots/`, numbered in upload order. They are real 
 - [ ] Test on a real Apple Watch, with one drawing sent while the iPhone is near and one while it is out of reach.
 - [ ] Test on a real iPad, with a trackpad and an Apple Pencil if there are any.
 - [ ] Change the privacy page: it must cover the Mac and watch apps, and say that Save on the watch sends a drawing to your own iPhone.
-- [ ] Make the Mac and watch screenshots.
+- [x] Make the Mac and watch screenshots.
 - [ ] Robert: check that the name Thallo is free, create the App Store Connect record, and set up signing.
 - [ ] Robert: answer the encryption question when uploading. The app has no encryption code of its own.
 - [ ] Redo the screenshots if any button changes.

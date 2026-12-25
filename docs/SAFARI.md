@@ -2,6 +2,8 @@
 
 Checked December 24, 2026 in Mobile Safari on a simulated iPhone 17, iOS 26.5. Both the prototype and the web app were run. **Not yet checked on a real iPhone or in Safari on a Mac.**
 
+MP4 and animated SVG came later. They were made in Safari's engine on a Mac and on the simulated iPhone, and both work. The camera, the title and the move of the buttons to the short side came after that, and were tested only in Chrome.
+
 ## Fixed in W3
 
 | # | What happened | Why | Fix |
@@ -16,7 +18,7 @@ Checked December 24, 2026 in Mobile Safari on a simulated iPhone 17, iOS 26.5. B
 - Drawing, the pause ring, growth and motion
 - Colors and Save menus, and the outline that joins each to its button
 - All nine styles at once, and zooming into one
-- Turning the phone: the buttons move to the bottom and back
+- Turning the phone: the buttons move from one side to the other and back
 - Holding a button does not press it
 - The drawing comes back after a reload
 - Making a photo, and making a GIF, which took 3 to 4 seconds
@@ -28,6 +30,6 @@ Checked December 24, 2026 in Mobile Safari on a simulated iPhone 17, iOS 26.5. B
 
 - Pressing and holding a saved picture. No menu appeared in the simulator, but a plain image on a test page had none either, so this says nothing about Thallo.
 - Speed. The simulator uses the Mac's processor.
-- Pinch and twist, and how drawing feels under a finger.
-- A slow GIF. If it outlasts the tap's permission to share, the picture opens and a tap on it shares. The simulator was too quick to show this, so it was only tested in Chrome with a faked refusal.
+- Pinching to zoom, moving with two fingers, dragging the ring, and how drawing feels under a finger.
+- A slow GIF or video. If it outlasts the tap's permission to share, the picture opens and a tap on it shares. The simulator was too quick to show this, so it was only tested in Chrome with a faked refusal.
 - VoiceOver.

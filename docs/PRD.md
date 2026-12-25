@@ -1,8 +1,10 @@
 # Thallo: product requirements
 
-**Status:** ready to build, December 24, 2026
+**Status:** December 25, 2026. The web app is live. The iPhone, iPad, Mac and watch apps are built and still need testing on real devices. Section 14 has the details
 **Owner:** Robert Hoekstra, Awry Labs
-**Working prototype:** `prototype/index.html`. When this document and the prototype disagree on how something looks or moves, the prototype wins. When they disagree on what to build, this document wins.
+**Working prototype:** `prototype/index.html`. When this document and the prototype disagree on how something looks or moves, the prototype wins, except for what changed after it. When they disagree on what to build, this document wins.
+
+**Changed since the prototype:** the buttons sit on the short side, the title is new, a pinch moves a camera instead of changing size and twist, color by copy and round is new, the bloom's largest round fades out, and saving is new.
 
 Items marked **(default)** were chosen while writing this, not by Robert. Follow them, and change them freely if he says so.
 
@@ -12,8 +14,8 @@ You draw something on a clear screen. A moment after you stop, it slowly grows i
 
 The name is Greek: Thallo was the goddess of spring buds, and her name comes from the word for blooming.
 
-**Build three apps, in this order:**
-1. A web app.
+**Three apps, built in this order:**
+1. A web app. See section 10.
 2. An iPhone app, which is also the iPad and Mac app. See sections 11 and 11c.
 3. A watch app. See section 11b.
 
@@ -70,6 +72,8 @@ The visible name appears only as a label (section 5). `docs/ENGINE.md` has the m
 
 ## 4. Controls
 
+This section covers the web, iPhone, iPad and Mac. The watch has its own rules in section 11b.
+
 ### Where the buttons go
 
 Buttons take the **short side** of the screen. The art is often round, so that is where a screen has room to spare. Robert chose this on December 24, 2026.
@@ -79,7 +83,7 @@ Buttons take the **short side** of the screen. The art is often round, so that i
 | Taller than wide, such as a phone held upright | Along the bottom, centered | Upward |
 | Wider than tall, such as a phone on its side or a desktop | Down the left side, centered | To the right |
 
-Both apps follow this one rule, and check it again whenever the size changes. All eight buttons fit in one row on every screen: where the short side is under 470 points they are 44 points wide and move closer together, and below 360 they shrink a little.
+The web, iPhone, iPad and Mac all follow this one rule, and check it again whenever the size changes. All eight buttons fit in one row on every screen: where the short side is under 470 points they are 44 points wide and move closer together, and below 360 they shrink a little.
 
 ### The buttons, in order
 
@@ -92,7 +96,7 @@ Both apps follow this one rule, and check it again whenever the size changes. Al
 | Line style | A squiggle at the current weight | Menu: thin, medium, bold, filled |
 | Motion | A pinwheel that spins while motion is on | Turns motion on or off. Off eases to a stop and holds that frame |
 | Shuffle | A fanned hand of cards | Changes everything but the drawing. With no drawing, uses a starter shape |
-| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG), iPhone: photo and video. |
+| Save | Arrow into a tray | Menu. Web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG). iPhone, iPad and Mac: photo and video |
 
 ### The title
 
@@ -100,7 +104,7 @@ Both apps follow this one rule, and check it again whenever the size changes. Al
 - awryLabs opens a small page with the website, the privacy policy and an email address. A line can start on "Thallo".
 - Both fade with the buttons while someone draws or a piece grows. Neither is ever in a saved picture.
 
-### The splash screen (iPhone and iPad)
+### The splash screen (iPhone, iPad and Mac)
 
 Every app from the studio opens with one, laid out like Morass's: the icon, the name, "Draw a line. Watch it bloom.", and "by awryLabs" at the foot. It lasts 2 seconds, a tap skips it, and the last drawing grows in after it. With Reduce Motion it lasts 1 second and nothing moves.
 
@@ -118,7 +122,7 @@ Every app from the studio opens with one, laid out like Morass's: the icon, the 
 | Drag | Draw |
 | Tap the art | Grow it again |
 | Pinch, on the screen or a trackpad | Move the camera closer, up to 8 times, or back |
-| Two fingers, up close | Move around the piece |
+| Two fingers on the screen, up close | Move around the piece |
 | Scroll, or Shift and scroll (web, iPad, Mac) | Size, or twist. Up close, it moves around the piece instead |
 | Control or Command and scroll (web, iPad, Mac) | The camera, for a mouse with a wheel |
 | Plus, minus and 0 (web, iPad, Mac) | Closer, back, and the whole piece |
@@ -137,9 +141,9 @@ Size and twist are remembered separately for each style.
 ## 5. No words on screen
 
 Apart from the title, nothing on the main screen uses words. Names appear only as labels:
-- **Mouse:** rest on a button for 0.45 s.
+- **Mouse or trackpad:** rest on a button for 0.45 s.
 - **Touch:** hold for 0.42 s. A hold shows the name and does **not** press the button. The label stays 0.9 s after the finger lifts.
-- **Keyboard and screen readers:** every control has a proper name, and focus shows the label.
+- **Keyboard and screen readers:** every control has a proper name. On the web, focus shows the label.
 
 ## 6. See every style
 
@@ -149,7 +153,7 @@ Apart from the title, nothing on the main screen uses words. Names appear only a
 - Lines are drawn twice as heavy in the tiles so they read when small, easing back to normal during the zoom.
 - Colors, copies, line style, motion and shuffle all work here and change every tile.
 - Choosing a style from the repeat menu flies into it.
-- Saving a photo here saves the whole sheet, and so does a still GIF on the web. Animations and SVG are off.
+- Saving a photo here saves the whole sheet, and so does a still GIF on the web. Animations, video and SVG are off.
 - The button is off until something is drawn.
 
 ## 7. Color
@@ -161,7 +165,7 @@ Two rainbows and eleven themes from the Awry card system: Blue, Green, Teal, Vio
 - **What changes the color:** each copy, each round, distance from the center, or copy and round together. The last one is newer than the prototype. It sends the hues around the petals and turns them a step with every ring, like the app icon.
 - Mix colors in OKLab so blends stay clean.
 
-Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
+Exact values are in `web/shared/design.json`: `themes`, `rainbow`, `spectrum`.
 
 ## 8. History
 
@@ -182,7 +186,7 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 | Animated GIF (web) | One full cycle of the motion | 60 ms a frame, 24 to 200 frames |
 | Animated SVG (web) | One full cycle of the motion | No scripts. Most styles are 5 to 500 KB. The infinite disk is 2 to 6 MB, because every copy bends differently at every moment |
 
-**The iPhone app saves two things, both straight to Photos:** a photo (long side 2,800 px) and a video (1,920 px). Robert chose this on December 24, 2026.
+**The iPhone and iPad app saves two things, both straight to Photos:** a photo (long side about 2,800 px) and a video (1,920 px). Robert chose this on December 24, 2026. **On a Mac** the same two go to a file, wherever the person chooses. **The watch** sends the drawing to the iPhone instead: see section 11b.
 
 **The web app offers all six, in three sizes.** Medium is the default and the choice is remembered. An SVG has no size, since it stays sharp at any. Long side in pixels, from `web/shared/design.json`:
 
@@ -193,7 +197,6 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 | Animated GIF | 480 | 680 | 1,000 |
 | MP4 | 1,280 | 1,920 | 2,560 |
 
-
 - Progress on a GIF or video shows as a fill sweeping around its button.
 - Success glows and failure shakes. Announce both to screen readers.
 - Prototype GIFs ran from 2 to 8 MB. The rainbow bloom is the largest because its colors take seven rounds to repeat.
@@ -202,31 +205,31 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 
 **MP4 on the web** is made by the browser's own encoder, so nothing is uploaded and nothing was added. A browser without one does not show the button. Safari claims to support the best H.264 setting and then stops after a few frames, so the app gives up on a setting after 3 silent seconds and tries the next.
 
-**iPhone:** ask for add-only permission on the first save. After a no, a later press opens the app's page in Settings.
+**iPhone and iPad:** ask for add-only permission on the first save. After a no, a later press opens the app's page in Settings.
 
 ## 10. Web app
 
-- **Address (default):** `thallo.awrylabs.com`, matching `wopr.` and `tyche.`
-- **Repository:** `rhoekstr/thallo`, one private repository for both apps. GitHub Pages publishes only `web/`, which Robert's GitHub Pro plan allows from a private repository. `.github/workflows/publish.yml` does it after the tests pass.
+- **Address:** `thallo.awrylabs.com`, matching `wopr.` and `tyche.` Live since December 24, 2026.
+- **Repository:** `rhoekstr/thallo`, one private repository for every app. GitHub Pages publishes only `web/`, which Robert's GitHub Pro plan allows from a private repository. `.github/workflows/publish.yml` does it after the tests pass.
 - **Built with (default):** plain HTML, CSS and JavaScript modules with no build step, matching awrylabs.com. The only outside code is `gifenc` (MIT), kept in the repository.
 - **Offline:** a manifest and service worker, so it installs to a home screen and works with no connection.
 - **Browsers:** current Safari on iPhone, iPad and Mac, plus current Chrome, Edge and Firefox.
 - **No trackers, analytics, cookies or outside requests.**
 
-**Remove what only works inside Claude.** The prototype calls `window.claude` for saving files (`downloads`) and for surviving updates (`hot`). Replace the first with section 9 and delete the second.
+**What only worked inside Claude is gone.** The prototype calls `window.claude` for saving files and for surviving updates. The web app uses section 9 for the first and does not need the second.
 
 ## 11. iPhone app
 
 - **Built with (default):** Swift and SwiftUI, drawing with Metal, no outside packages.
 - **iOS version:** iOS 27 or later. Decided December 24, 2026: build for the current release and do not support older ones.
 - **iPad and Mac:** the same app, with a trackpad, mouse and keyboard. See section 11c.
-- **Feel (default):** a light tap of haptics when growth starts, when a style is chosen, and when a save finishes.
+- **Feel (default):** a light tap of haptics when growth starts, when a style is chosen, and when a save finishes. A Mac has none.
 - **Orientation:** both, with the buttons moving as in section 4.
 - **Storage:** on the device only.
 
 ### Decision: how the iPhone app gets its engine
 
-**Decided December 24, 2026: option A.** The web app stays JavaScript and is built first, then the engine is ported to native Swift. Share what is not code: `web/shared/` holds the themes, defaults, timing, names and starter shapes for both apps, and `fixtures/` holds the expected output.
+**Decided December 24, 2026: option A.** The web app stays JavaScript and is built first, then the engine is ported to native Swift. Share what is not code: `web/shared/` holds the themes, defaults, timing, names and starter shapes for every app, and `fixtures/` holds the expected output.
 
 | Option | For | Against |
 | --- | --- | --- |
@@ -250,10 +253,10 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 
 ### App Store
 - Uploads currently [need Xcode 26 or later](https://developer.apple.com/news/upcoming-requirements/?id=11092022a). Apple says that from [April 2027 they need the iOS 27 SDK](https://developer.apple.com/ios/submit/). Check both pages before submitting.
-- Add `NSPhotoLibraryAddUsageDescription`. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
-- Include a privacy manifest. The privacy label should be "Data Not Collected".
+- `NSPhotoLibraryAddUsageDescription` is set. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
+- The iPhone and watch apps each have a privacy manifest, `PrivacyInfo.xcprivacy`. The watch's declares that it reads the system clock to time its animation. The privacy label should be "Data Not Collected".
 - Apple wants the privacy policy and a way to make contact [inside the app](https://developer.apple.com/app-store/review/guidelines/) (5.1.1 and 1.5). The awryLabs name in the title covers both. Robert chose this on December 24, 2026.
-- The privacy page is at https://awrylabs.com/thallo/privacy/. Change it before the app stores or sends anything new.
+- The privacy page is at https://awrylabs.com/thallo/privacy/. It covers the web, iPhone and iPad. **Before submitting, it must also cover the Mac and the watch,** including that Save on the watch sends a drawing to the person's own iPhone.
 - The listing, the screenshots and a checklist are in `docs/app-store/`.
 
 ## 11b. Watch app
@@ -264,9 +267,9 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - **Drawing:** a finger draws, the 2 second pause runs, and it grows. A tap grows it again. Same engine, themes, timing and names as the phone.
 - **Corner (default):** bottom left. The clock sits top right, and the system uses the top left.
 - **Touch targets:** the button looks tiny but its touch area is 44 points. Eight buttons fit in a 3 by 3 grid. Longer menus, such as colors, scroll.
-- **Drawing speed is the risk. Apple does not offer Metal on the watch,** so the phone's drawing code will not run there. Choose between SpriteKit and SwiftUI Canvas with a speed test on a real watch before building any interface, as in P1. The slowest styles may need fewer copies. In the simulator, SpriteKit held 53 to 60 frames a second on all fifteen test pieces, while Canvas and Core Graphics fell below 30 on five or more. Those numbers come from a Mac, so the watch has the final say.
-- **Built December 24, 2026 on SpriteKit:** `ios/Thallo/Watch/`, target `ThalloWatch`, watchOS 26 or later. It has run only in the simulator.
-- **Fewer copies:** the busiest styles draw at most half of the iPhone's most copies. That is one number, `detail` in the watch's `Studio.swift`, to set again after the speed test on a real watch.
+- **Drawing speed is the risk. Apple does not offer Metal on the watch,** so the phone's drawing code will not run there. The speed test app is `ios/WatchSpeedTest/`. In the simulator, SpriteKit held 53 to 60 frames a second on all fifteen test pieces, while Canvas and Core Graphics fell below 30 on five or more. So SpriteKit was chosen. Those numbers come from a Mac, and a real watch has the final say.
+- **Built December 24, 2026:** `ios/Thallo/Watch/`, target `ThalloWatch`, watchOS 26 or later. It has run only in the simulator.
+- **Fewer copies:** shrink, branches and edge of edges draw at most half of the iPhone's most copies. That is one number, `detail` in the watch's `Studio.swift`, to set again after the speed test on a real watch.
 - **Menus as built:** the corner button takes the bottom left place of the 3 by 3 grid, and grows while a menu is open. Holding a button shows its name. A choice leaves its menu open, and a tap beside the buttons closes it.
 - **For now:** History has undo, redo, reset and a still picture of each look. See every style shows nine still pictures, and a tap opens one.
 - **Crown:** it zooms, up to 4 times, toward the middle, since one finger draws and cannot also move the picture. Edge of edges is hollow, so there it heads for the rim at the top. A new drawing or a tap goes back to the whole piece. In a menu the crown scrolls. Robert chose this on December 25, 2026.
@@ -275,7 +278,7 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - **Battery:** nothing redraws while nothing moves, or while the wrist is down.
 - **The watch app is inside the iPhone app,** since Apple only lets the two talk that way. They ship together.
 
-Not decided: see section 15.
+Still open: question 7 in section 15.
 
 ## 11c. iPad and Mac
 
@@ -290,7 +293,11 @@ Not decided: see section 15.
 
 ## 12. Quality bar
 
-**Both apps.** Ticks are for the web app so far (W3, December 24, 2026). The iPhone app has to earn its own.
+**Every app.** The ticks are for the web app. For the others:
+- The Swift tests check the first three boxes, except that no test covers colors over a loop.
+- Reduce Motion works in the iPhone simulator, and the app never goes online.
+- Speed, VoiceOver and touch need real devices.
+
 - [x] Copy 0 of round 0 sits exactly on the user's lines when growth begins, in every style.
 - [x] Every scene in `fixtures/scenes.json` matches within the tolerance in `docs/ENGINE.md`.
 - [x] Every style loops: the frame at one full loop matches the frame at zero. The bloom fades its largest round out so nothing blinks when it goes, which the prototype does not do. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs and videos melt the last 0.6 seconds into the first to hide it. In kaleidoscope and shrink, colored by copy, crossing lines can also swap which color is on top once a loop. The prototype does the same.
@@ -304,7 +311,7 @@ Not decided: see section 15.
 
 ## 13. Known limits of the prototype
 
-- Tested only in Chrome, with simulated touch. **Never run in Safari or on a real iPhone.** Do that first.
+- It was tested in Chrome, and in Safari on a simulated iPhone. `docs/SAFARI.md` lists what broke. **Never run on a real iPhone.**
 - SVG files for the infinite disk are large, about 180 KB in one test, because every copy is bent differently.
 - Edge of edges ignores all but the longest line and is the weakest style. Leave it as it is unless Robert asks.
 - The buttons overlap the edge of round styles on a phone. Saved pictures leave the buttons out.
@@ -315,10 +322,10 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 
 | # | Milestone | Done when |
 | --- | --- | --- |
-| W1 | Run the prototype unchanged in Safari and on a real iPhone | A list of what breaks |
-| W2 | Split it into modules, without changing behavior | The fixtures pass and screens match `reference/` |
-| W3 | Replace the Claude-only parts, add saving, offline use and an app icon | Every box in section 12 is ticked for the web |
-| W4 | Publish at the web address, and add a project page to awrylabs.com | It is live |
+| W1 | Run the prototype unchanged in Safari and on a real iPhone | A list of what breaks. *Done in the simulator December 24, 2026: `docs/SAFARI.md`. The real iPhone is still to do* |
+| W2 | Split it into modules, without changing behavior | The fixtures pass and screens match `reference/`. *Done December 24, 2026. The buttons have moved since* |
+| W3 | Replace the Claude-only parts, add saving, offline use and an app icon | Every box in section 12 is ticked for the web. *Done December 24, 2026, but for speed and VoiceOver, which need a real iPhone* |
+| W4 | Publish at the web address, and add a project page to awrylabs.com | It is live. *Done December 24, 2026* |
 | P1 | Drawing speed test on a real iPhone | Core Graphics or Metal is chosen, with numbers. *Metal chosen from simulator numbers. The iPhone run is still to do* |
 | P2 | Port the engine to Swift | The same fixtures pass in Xcode. *Done December 24, 2026: `ios/ThalloEngine/`* |
 | P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side. *Done in the simulator December 24, 2026: `ios/Thallo/`. Still to try on a real iPhone* |
@@ -328,12 +335,12 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | A1 | Watch: drawing speed test on a real Apple Watch | SpriteKit or Canvas is chosen, with numbers. *Built December 24, 2026: `ios/WatchSpeedTest/`. SpriteKit leads in the simulator. The Apple Watch run is still to do* |
 | A2 | Watch: drawing, growth, motion and the corner menu | Matches section 11b on the smallest and largest current watch. *Built December 24, 2026, and checked in the simulator at 40, 46 and 49 mm. A real watch is still to do* |
 
-**Only Robert can do these:** the App Store Connect record and signing, the web address settings, checking that the name Thallo is free on the App Store, testing on his iPhone, and choosing the icon.
+**Only Robert can do these:** the App Store Connect record and signing, the web address settings, checking that the name Thallo is free on the App Store, and testing on real devices.
 
 ## 15. Open questions for Robert
 
 1. ~~Is option A right for the iPhone engine?~~ Yes.
-2. Is `thallo.awrylabs.com` the right address?
+2. ~~Is `thallo.awrylabs.com` the right address?~~ Yes, and it is live.
 3. ~~Should the code be public, like Kindling and WOPR, or private, like Morass?~~ Private.
 4. ~~What should the icon be?~~ Eight outlined petals, each its own hue, on the dark Slate ground (`web/icons/icon.svg`).
 5. ~~Watch: does it ship with the first iPhone version, or after it?~~ Together, with the iPad and Mac too.

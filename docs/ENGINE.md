@@ -1,6 +1,6 @@
 # How the engine works
 
-Everything here is in `prototype/index.html`. Names in `code` are functions or constants there. The engine is pure math: the same drawing, options, screen size and time always give the same scene.
+The engine is written twice: in JavaScript in `web/engine/`, and in Swift in `ios/ThalloEngine/`. Names in `code` are the JavaScript ones. Most come from `prototype/index.html`, and what is newer than the prototype says so. The engine is pure math: the same drawing, options, screen size and time always give the same scene.
 
 ## Units and state
 
@@ -26,7 +26,7 @@ If any stroke is closed, closed strokes fill and open ones are drawn as veins. I
 
 ## Scenes
 
-`scene(w, h)` returns one of three shapes. Drawing code should need nothing else. The animated SVG also passes `every`, which keeps copies that are out of sight so each one can be followed through its motion.
+`scene(w, h)` returns one of three shapes. Drawing code should need nothing else. In JavaScript, an animated SVG also passes `every`, which keeps copies that are out of sight so each one can be followed through its motion.
 
 | Kind | Styles | Contents |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ If any stroke is closed, closed strokes fill and open ones are drawn as veins. I
 | `curves`: bent lines | disk, whirl | Finished points in pixels, opacity, line width, color |
 | `edges`: segments | edges | Start, end, side, part, plus one turn for the whole figure |
 
-A copy's transform is translate, then rotate, then scale, then mirror x when `f` is -1. Draw in list order. Copies outside the screen are already dropped. In a copy, `lw` is in the copy's own units, so multiply it by the scale for pixels.
+A copy's transform is translate, then rotate, then scale, then mirror x when `f` is -1. Draw in list order. Copies outside the screen are already dropped, unless `every` is passed. In a copy, `lw` is in the copy's own units, so multiply it by the scale for pixels.
 
 ## The styles
 
@@ -75,6 +75,10 @@ To keep colors looping, copies in turning styles take the color of the **place**
 ## The Swift engine
 
 `ios/ThalloEngine/` is the same math as a Swift package with longer names. `P` is `growth`, `z` is `motion`, `scene` is `Engine.scene`, and `mode`, `n`, `size`, `tw`, `rain` and `by` are `style`, `copies`, `sizes`, `twists`, `rainbow` and `colorBy`. A `Look` saves under the web app's short names. `Sketch` is made once for each finished drawing. All bent points sit in one list, so a frame does not make thousands of small ones.
+
+It has two settings of its own:
+- `bendsLines: false` leaves out the finished points of disk and whirl, so the graphics chip can bend the lines instead.
+- `detail` lowers the most copies that shrink, branches and edge of edges may draw. It is 1 everywhere but on the watch, where it is 0.5.
 
 Run its tests with `swift test --package-path ios/ThalloEngine`. They read `fixtures/` and `web/shared/` directly. Any change to the math goes into both engines.
 
