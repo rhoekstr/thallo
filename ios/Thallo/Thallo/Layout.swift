@@ -9,6 +9,7 @@ enum Control: Hashable {
     case menu(Menu), everyStyle, motion, shuffle
     case rainbow(Rainbow), theme(String), mix(Mix), colorBy(ColorBy), ground
     case style(Style), copies(Int), pen(Pen)
+    case undo, redo, reset, savePhoto, saveMovie
 
     static let dock: [Control] = [.menu(.history), .menu(.colors), .menu(.style), .everyStyle, .menu(.pen), .motion, .shuffle, .menu(.save)]
 }
@@ -17,7 +18,15 @@ enum Control: Hashable {
 /// Sizes match the web app's touch layout.
 struct Layout: Equatable {
     struct Placed: Equatable { let control: Control; let frame: CGRect; let padding: CGFloat }
-    struct Tray: Equatable { let frame: CGRect; let buttons: [Placed]; let dividers: [CGRect]; let outline: String }
+    struct Tray: Equatable {
+        let frame: CGRect, buttons: [Placed], dividers: [CGRect], outline: String
+        /// Where the row of small pictures goes, in the history menu.
+        var strip: CGRect?
+    }
+    /// The small pictures in the history menu.
+    static let picture: CGFloat = 68
+    var pictureGap: CGFloat { isSide ? 4 : 6 }
+
 
     let size: CGSize, safeArea: UIEdgeInsets, isSide: Bool
     let dock: [Placed]
@@ -41,9 +50,13 @@ struct Layout: Equatable {
     // MARK: Menus
 
     private enum Item { case button(Control), divider, newRow }
-    private struct Section { let items: [Item]; var side: CGFloat = 44, gap: CGFloat, maxWidth = CGFloat.infinity, padding: CGFloat = 8, isCentered = false }
+    private struct Section { let items: [Item]; var side: CGFloat = 44, gap: CGFloat, maxWidth = CGFloat.infinity, padding: CGFloat = 8, isCentered = false, isAtStart = false
+        /// The width of a row of pictures, which takes the place of buttons.
+        var strip: CGFloat?
+    }
 
-    private func sections(_ menu: Menu, _ design: Design, _ look: Look) -> [Section] {
+    private func sections(_ menu: Menu, _ design: Design, _ look: Look, _ pictures: Int) -> [Section] {
+        let side: CGFloat = isSide ? 44 : 46, gap: CGFloat = isSide ? 4 : 6
         switch menu {
         case .colors:
             let themes: [Control] = [.rainbow(.soft), .rainbow(.full)] + design.themeOrder.map { .theme($0) }
@@ -52,18 +65,22 @@ struct Layout: Equatable {
             return [Section(items: themes.map { .button($0) }, gap: isSide ? 3 : 4, maxWidth: isSide ? 234 : 336, padding: 7, isCentered: isSide),
                     Section(items: mix + [isSide ? .newRow : .divider] + by + [isSide && isNarrow ? .newRow : .divider] + ground, gap: 3, maxWidth: isSide ? 288 : .infinity)]
         case .style:
-            return [Section(items: design.styles.isEmpty ? [] : Style.menuOrder.map { .button(.style($0)) }, side: isSide ? 44 : 46, gap: isSide ? 4 : 6, maxWidth: isSide ? 236 : 256),
-                    Section(items: design.copies.map { .button(.copies($0)) }, side: isSide ? 44 : 46, gap: isSide ? 4 : 6)]
-        case .pen: return [Section(items: Pen.allCases.map { .button(.pen($0)) }, side: isSide ? 44 : 46, gap: isSide ? 4 : 6)]
-        case .history, .save: return []
+            return [Section(items: design.styles.isEmpty ? [] : Style.menuOrder.map { .button(.style($0)) }, side: side, gap: gap, maxWidth: isSide ? 236 : 256),
+                    Section(items: design.copies.map { .button(.copies($0)) }, side: side, gap: gap)]
+        case .pen: return [Section(items: Pen.allCases.map { .button(.pen($0)) }, side: side, gap: gap)]
+        case .save: return [Section(items: [.savePhoto, .saveMovie].map { .button($0) }, side: side, gap: gap)]
+        case .history:
+            let tools = Section(items: [.button(.undo), .button(.redo), .divider, .button(.reset)], side: side, gap: gap, isAtStart: true), count = CGFloat(pictures)
+            let room = isSide ? size.width - 104 : size.width < 700 ? min(326, size.width - 60) : 440
+            return pictures == 0 ? [tools] : [tools, Section(items: [], side: Self.picture, gap: pictureGap, strip: min(room, count * Self.picture + (count - 1) * pictureGap))]
         }
     }
 
     /// Lays out every menu for this look, beside its own button.
-    func filled(_ design: Design, _ look: Look) -> Layout {
+    func filled(_ design: Design, _ look: Look, pictures: Int = 0) -> Layout {
         var out = self
         for menu in Menu.allCases {
-            let sections = sections(menu, design, look)
+            let sections = sections(menu, design, look, pictures)
             guard !sections.isEmpty, let button = dock.first(where: { $0.control == .menu(menu) }) else { continue }
             let (tray, dial) = place(sections, beside: button.frame)
             out.trays[menu] = tray
@@ -75,7 +92,7 @@ struct Layout: Equatable {
     private func place(_ sections: [Section], beside button: CGRect) -> (Tray, dial: (Double, Double)) {
         let padding: CGFloat = isSide ? 8 : 10, room = size.width - (isSide ? 84 : 16) - 2 * padding
         struct Row { var items: [(item: Item, x: CGFloat, width: CGFloat)] = []; var width: CGFloat = 0 }
-        var rows: [(row: Row, section: Section, y: CGFloat)] = [], y = padding, inner: CGFloat = 0
+        var rows: [(row: Row, section: Section, y: CGFloat)] = [], y = padding, inner: CGFloat = 0, strip: CGRect?
         for (i, s) in sections.enumerated() {
             var made = [Row()]
             for item in s.items {
@@ -87,6 +104,12 @@ struct Layout: Equatable {
                 made[made.count - 1].width = x + width
             }
             if i > 0 { y += 8 }
+            if let width = s.strip {
+                strip = CGRect(x: padding, y: y, width: width, height: s.side)
+                inner = max(inner, width)
+                y += s.side
+                continue
+            }
             if made.count > 1, s.items.contains(where: { if case .newRow = $0 { true } else { false } }) { inner = max(inner, min(room, s.maxWidth)) } // as on the web
             for (j, row) in made.enumerated() where !row.items.isEmpty {
                 if j > 0 { y += s.items.contains(where: { if case .newRow = $0 { true } else { false } }) ? 2 * s.gap : s.gap }
@@ -118,7 +141,7 @@ struct Layout: Equatable {
         var buttons: [Placed] = [], dividers: [CGRect] = []
         for (row, section, y) in rows {
             // a section narrower than the tray keeps to its start, as on the web
-            let left = frame.minX + padding + ((section.isCentered ? inner : min(inner, section.maxWidth)) - row.width) / 2
+            let left = frame.minX + padding + (section.isAtStart ? 0 : ((section.isCentered ? inner : min(inner, section.maxWidth)) - row.width) / 2)
             for (item, x, width) in row.items {
                 let box = CGRect(x: left + x, y: frame.minY + y, width: width, height: section.side)
                 switch item {
@@ -129,7 +152,7 @@ struct Layout: Equatable {
             }
         }
         let U = min(size.width, size.height) / 2 * 0.82, free = isSide ? size.height - X : size.height - hi, scale = min(isSide ? 0.62 : 1, max(0.25, (free / 2 - 24) / U)), reach = U * scale + 22
-        return (Tray(frame: frame, buttons: buttons, dividers: dividers, outline: outline), (isSide ? max(0, X + reach - size.height / 2) : min(0, size.height - hi - reach - size.height / 2), scale))
+        return (Tray(frame: frame, buttons: buttons, dividers: dividers, outline: outline, strip: strip?.offsetBy(dx: frame.minX, dy: frame.minY)), (isSide ? max(0, X + reach - size.height / 2) : min(0, size.height - hi - reach - size.height / 2), scale))
     }
 }
 

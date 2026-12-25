@@ -62,4 +62,18 @@ fragment float4 paint(Out in [[stage_in]], constant Screen &v [[buffer(1)]], con
     float at = clamp(length(in.place) / v.reach, 0.0, 1.0) * 48.0; uint i = min(uint(at), 47u);
     return float4(mix(unpack_unorm4x8_to_float(gradient[i]).rgb, unpack_unorm4x8_to_float(gradient[i + 1]).rgb, at - float(i)), in.color.a);
 }
+
+/* One finished picture as a tile with round corners. box is x, y, width, height; screen is width, height, pixels per point, corner radius */
+struct Tile { float4 position [[position]]; float2 at; float2 size [[flat]]; };
+vertex Tile tileCorner(uint id [[vertex_id]], constant float4 &box [[buffer(0)]], constant float4 &screen [[buffer(1)]]) {
+    Tile o; o.size = box.zw; o.at = float2(id & 1, id >> 1) * box.zw;
+    float2 p = (box.xy + o.at) / screen.xy * 2.0 - 1.0;
+    o.position = float4(p.x, -p.y, 0, 1); return o;
+}
+fragment float4 tile(Tile in [[stage_in]], constant float4 &screen [[buffer(1)]], texture2d<float> art [[texture(0)]]) {
+    constexpr sampler smooth(filter::linear, address::clamp_to_edge);
+    float2 q = abs(in.at - in.size * 0.5) - in.size * 0.5 + screen.w;
+    float outside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - screen.w;
+    return float4(art.sample(smooth, in.at / in.size).rgb, clamp(0.5 - outside * screen.z, 0.0, 1.0));
+}
 """

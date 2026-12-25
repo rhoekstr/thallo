@@ -5,21 +5,23 @@ import ThalloEngine
 struct ArtCanvas: UIViewRepresentable {
     let studio: Studio
     func makeUIView(context: Context) -> ArtView { ArtView(studio: studio) }
-    func updateUIView(_ view: ArtView, context: Context) {}
+    /// The tiles have names of their own.
+    func updateUIView(_ view: ArtView, context: Context) { view.isAccessibilityElement = !studio.isSeeingAll }
 }
 
 final class ArtView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
     private var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
-    private let studio: Studio, renderer = ArtRenderer()
+    private let studio: Studio
     private var link: CADisplayLink?
     private var smoothing, depth: (any MTLTexture)?
 
     init(studio: Studio) {
         self.studio = studio
         super.init(frame: .zero)
+        studio.view = self
         isMultipleTouchEnabled = true
-        metalLayer.device = renderer?.device
+        metalLayer.device = studio.renderer?.device
         metalLayer.pixelFormat = ArtRenderer.pixelFormat
         metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         metalLayer.isOpaque = true
@@ -46,7 +48,7 @@ final class ArtView: UIView {
             func texture(_ format: MTLPixelFormat) -> (any MTLTexture)? {
                 let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: Int(size.width), height: Int(size.height), mipmapped: false)
                 d.textureType = .type2DMultisample; d.sampleCount = ArtRenderer.samples; d.usage = .renderTarget; d.storageMode = .memoryless
-                return renderer?.device.makeTexture(descriptor: d)
+                return studio.renderer?.device.makeTexture(descriptor: d)
             }
             (smoothing, depth) = (texture(ArtRenderer.pixelFormat), texture(ArtRenderer.depthFormat))
         }
@@ -56,7 +58,7 @@ final class ArtView: UIView {
     override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); setNeedsLayout() }
 
     @objc private func tick(_ link: CADisplayLink) {
-        guard bounds.width > 0, let renderer, let drawable = metalLayer.nextDrawable() else { return }
+        guard bounds.width > 0, let renderer = studio.renderer, let drawable = metalLayer.nextDrawable() else { return }
         link.isPaused = true // unless this frame, or anything until the next, asks for more
         let frame = studio.frame(at: link.targetTimestamp)
         if frame.needsAnother { link.isPaused = false }
@@ -66,7 +68,10 @@ final class ArtView: UIView {
         pass.colorAttachments[0].storeAction = .multisampleResolve
         pass.depthAttachment.texture = depth
         pass.stencilAttachment.texture = depth
-        renderer.draw(frame.scene, frame.sketch, ground: frame.ground, marks: frame.marks, size: SIMD2(bounds.width, bounds.height), pixels: metalLayer.contentsScale, into: pass) { $0.present(drawable) }
+        switch frame.content {
+        case .picture(let picture): renderer.draw(picture, into: pass) { $0.present(drawable) }
+        case .sheet(let sheet): renderer.draw(sheet, into: pass) { $0.present(drawable) }
+        }
     }
 
     // MARK: Fingers. One draws, a tap grows it again, two pinch and turn.
@@ -82,6 +87,7 @@ final class ArtView: UIView {
     private func pair() -> (distance: Double, angle: Double) { let d = place(fingers[1]) - place(fingers[0]); return (d.size, atan2(d.y, d.x)) }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if studio.isSeeingAll { studio.closeMenu(); return }
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             fingers.append(touch)
             studio.hold()

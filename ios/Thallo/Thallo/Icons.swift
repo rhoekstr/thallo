@@ -58,6 +58,13 @@ private func ring(_ n: Int, _ make: (Int, Double) -> Path) -> Path { (0 ..< n).r
 extension Icon {
     static let history = Icon("M3.700 8.800A9 9 0 1 1 3 12M3.200 3.600v5.300h5.300M12 7.300V12l3.300 2")
     static let save = Icon("M12 3v11.500M7.500 10.500 12 15l4.500-4.500M4 17v1.500A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500V17")
+    static let undo = Icon("M8 5 3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3")
+    static let redo = Icon("M16 5l4.500 4.500L16 14M20 9.500H10a5.500 5.500 0 0 0 0 11h3")
+    static let reset = Icon([Layer(path: Path(svg: "M20.300 8.800A9 9 0 1 0 21 12M20.800 3.600v5.300h-5.300")), Layer(path: circle(12, 12, 2.2), line: nil, fill: .ink)])
+    static let photo = Icon([Layer(path: screen), Layer(path: circle(8, 9.5, 1.8)), Layer(path: Path(svg: "M3 17l5.500-4.500 4 3 4-4.500 5 5"))])
+    static let movie = Icon([Layer(path: box(2, 6, 13.5, 12, 3)), Layer(path: Path(svg: "M15.500 10.700 21.500 7.200v9.600l-6-3.500"))])
+    private static let screen = box(2.5, 4, 19, 16, 3)
+    private static func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ radius: Double) -> Path { Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: radius, style: .circular) }
     static let motion = Icon("M12 12V3.500a5.500 5.500 0 0 1 5.500 5.500ZM12 12h8.500a5.500 5.500 0 0 1-5.500 5.500ZM12 12v8.500A5.500 5.500 0 0 1 6.500 15ZM12 12H3.500A5.500 5.500 0 0 1 9 6.500Z")
     static let everyStyle = Icon([Layer(path: (0 ..< 9).reduce(into: Path()) { $0.addRoundedRect(in: CGRect(x: 2.5 + 7 * Double($1 % 3), y: 2.5 + 7 * Double($1 / 3), width: 5, height: 5), cornerSize: CGSize(width: 1.5, height: 1.5)) }, line: nil, fill: .ink)])
     static let shuffle: Icon = {

@@ -40,7 +40,7 @@ public struct RGB: Hashable, Sendable, Codable, CustomStringConvertible {
         }
         value = part(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s) << 16 | part(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s) << 8 | part(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
     }
-    func mixed(with other: RGB, _ t: Double) -> RGB { let a = lab, b = other.lab; return RGB(lab: a + (b - a) * t) }
+    public func mixed(with other: RGB, _ t: Double) -> RGB { let a = lab, b = other.lab; return RGB(lab: a + (b - a) * t) }
 }
 
 /// Blends along a cyclic list of colors, in steps of 1/64, remembering each one.

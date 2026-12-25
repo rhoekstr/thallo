@@ -2,28 +2,39 @@ import QuartzCore
 import ThalloEngine
 import UIKit
 
-/// Everything the app is doing right now: the drawing, its look, how far it has grown and moved, and the open menu.
+/// Everything the app is doing right now: the drawing, its look, its history, how far it has grown and moved, and the open menu.
 /// The interface watches the first group. The rest changes every frame, so nothing watches it.
 @Observable final class Studio {
     private(set) var look: Look
     private(set) var hasDrawing = false
     private(set) var menu: Menu?
-    private(set) var isMotionOn = !UIAccessibility.isReduceMotionEnabled
+    private(set) var history = History(isMotionOn: !UIAccessibility.isReduceMotionEnabled)
+    var isMotionOn: Bool { history.isMotionOn }
     /// A line is under the finger, so the buttons step aside.
     private(set) var isDrawing = false
     private(set) var isGrowing = false
     private(set) var layout = Layout(size: CGSize(width: 390, height: 844), safeArea: .zero)
+    /// The view of every style is open, and its tiles are at rest.
+    private(set) var isSeeingAll = false
+    private(set) var isAtTiles = false
+    /// What is being saved and how much is done, and how the last save went.
+    var saving: (control: Control, part: Double)?
+    var verdict: Verdict?
 
     @ObservationIgnored let design: Design
     @ObservationIgnored let starters: Starters
     @ObservationIgnored let engine: Engine
+    /// For pictures of other sizes, so the screen's engine keeps what it remembers.
+    @ObservationIgnored let pictures: Engine
+    @ObservationIgnored let renderer = ArtRenderer()
+    @ObservationIgnored weak var view: UIView?
     /// Asks the screen for another frame.
     @ObservationIgnored var ask: () -> Void = {}
 
     @ObservationIgnored private var strokes: [[Point]] = []
     @ObservationIgnored private var line: [Point]?
     /// The measured drawing, with the line under the finger.
-    @ObservationIgnored private var sketch: Sketch?
+    @ObservationIgnored private(set) var sketch: Sketch?
     /// Rounds grown, how many there are, and seconds for each while growing.
     @ObservationIgnored private var growth = 0.0
     @ObservationIgnored private var rounds = 0.0
@@ -32,15 +43,22 @@ import UIKit
     @ObservationIgnored private var liftedAt: Double?
     @ObservationIgnored private var restedAt = 0.0
     /// How far the finished piece has moved, and its speed, easing in and out.
-    @ObservationIgnored private var motion = 0.0
+    @ObservationIgnored private(set) var motion = 0.0
     @ObservationIgnored private var speed = 0.0
     @ObservationIgnored private var lastFrame = 0.0
+    @ObservationIgnored private var all: AllStyles?
+    @ObservationIgnored private var store: Store?
+    /// A step waiting for a drag to end.
+    @ObservationIgnored private var waiting: Task<Void, Never>?
+    @ObservationIgnored private var thumbnails: [Thumbnail: UIImage] = [:]
     /// For checks: stay at one moment.
     @ObservationIgnored private var isHeld = false
     @ObservationIgnored private let tap = UIImpactFeedbackGenerator(style: .light)
 
     private var isStill: Bool { UIAccessibility.isReduceMotionEnabled }
     private var now: Double { CACurrentMediaTime() }
+    /// Pixels for each point.
+    private var density: Double { Double(view?.traitCollection.displayScale ?? 1) }
     var isPausing: Bool { liftedAt != nil }
 
     init() {
@@ -49,18 +67,23 @@ import UIKit
             return data
         }
         do { (design, starters) = (try Design(json: shared("design")), try Starters(json: shared("starters"))) } catch { fatalError("The shared design does not read: \(error)") }
-        engine = Engine(design: design)
+        (engine, pictures) = (Engine(design: design), Engine(design: design))
         look = design.defaults
         #if DEBUG
-        loadDemo()
+        if loadDemo() { return }
         #endif
+        store = Store()
+        if let known = store?.load(), known.isSound(design) { history = known; show() } else { note() }
+        begin(faster: 1.6, isQuiet: true)
     }
 
     // MARK: The frame
 
-    struct Frame { var scene: Scene?; var sketch: Sketch?; var marks: [Mark]; var ground: RGB; var needsAnother: Bool }
+    enum Content { case picture(Picture), sheet(Sheet) }
+    struct Frame { var content: Content; var needsAnother: Bool }
 
     func frame(at time: Double) -> Frame {
+        if all != nil, let sketch { return allFrame(sketch, at: time) }
         let timing = design.timing
         if let lifted = liftedAt, line == nil, time - lifted >= timing.pause / 1000 { liftedAt = nil; begin() }
         if let pace {
@@ -77,7 +100,8 @@ import UIKit
         let scene = makeScene()
         if let scene { rounds = Double(scene.rounds) }
         let isInviting = strokes.isEmpty && line == nil && !isStill
-        return Frame(scene: scene, sketch: sketch, marks: marks(at: time), ground: design.palette(look)[0], needsAnother: pace != nil || liftedAt != nil || (isCalm && (isMotionOn || speed > 0)) || isInviting)
+        let picture = Picture(scene: scene, sketch: sketch, ground: design.palette(look)[0], marks: marks(at: time), size: layout.size.vector, pixels: density)
+        return Frame(content: .picture(picture), needsAnother: pace != nil || liftedAt != nil || (isCalm && (isMotionOn || speed > 0)) || isInviting)
     }
 
     private func makeScene() -> Scene? {
@@ -89,9 +113,12 @@ import UIKit
     private func startOver() { growth = 0; motion = 0; speed = 0 }
 
     /// Grows from the drawing outward, one round at a time.
-    func begin(faster: Double = 1) {
+    func begin(faster: Double = 1, isQuiet: Bool = false) {
         guard !strokes.isEmpty else { ask(); return }
+        note()
+        if history.isDrawing { history.joinLines(); store?.save(history) }
         liftedAt = nil
+        if all != nil { stopGrowing(); settle(); return }
         startOver()
         measure()
         if isStill { growth = rounds; restedAt = now; stopGrowing() } else {
@@ -100,7 +127,7 @@ import UIKit
             isGrowing = true
         }
         lastFrame = now
-        tap.impactOccurred()
+        if !isQuiet { tap.impactOccurred() }
         ask()
     }
 
@@ -108,6 +135,7 @@ import UIKit
     private func settle() {
         guard !isHeld else { ask(); return }
         measure()
+        all?.stale = 9
         if pace == nil { growth = rounds }
         lastFrame = now
         ask()
@@ -116,6 +144,7 @@ import UIKit
     func resize(_ size: CGSize, safeArea: UIEdgeInsets) {
         guard size.width > 0, size.height > 0, layout.size != size || layout.safeArea != safeArea else { return }
         layout = Layout(size: size, safeArea: safeArea)
+        all?.last = -1
         if liftedAt != nil || pace != nil || strokes.isEmpty { ask() } else { settle() }
     }
 
@@ -131,7 +160,7 @@ import UIKit
 
     /// A new line after growth has started begins a new drawing. Within the pause it adds to this one.
     func startLine(_ p: Point) {
-        if liftedAt == nil { strokes = [] }
+        if liftedAt == nil || !history.isDrawing { note(); history.startDrawing(); strokes = [] }
         stopGrowing()
         startOver()
         line = [p]
@@ -150,6 +179,7 @@ import UIKit
         cancelLine()
         startOver()
         liftedAt = now
+        note()
     }
     func cancelLine() { line = nil; isDrawing = false; remeasure() }
     private func remeasure() {
@@ -160,7 +190,7 @@ import UIKit
 
     // MARK: Size and twist
 
-    var canTune: Bool { !strokes.isEmpty && liftedAt == nil && line == nil }
+    var canTune: Bool { !strokes.isEmpty && liftedAt == nil && line == nil && all == nil }
     var tuning: (size: Double, twist: Double) { (look.size, look.twist) }
 
     /// Shows a new size and twist at once. A twist past a full turn comes around again.
@@ -170,12 +200,13 @@ import UIKit
         stopGrowing()
         measure()
         growth = rounds
+        noteSoon()
         ask()
     }
 
     /// The ring's handle, in points from the middle of the screen. nil while the ring is hidden.
     var knob: Point? {
-        guard menu == .style, !strokes.isEmpty else { return nil }
+        guard menu == .style, !strokes.isEmpty, all == nil else { return nil }
         let dial = layout.filled(design, look).dial, r = unit * (0.22 + 0.6 * look.size) * dial.scale, a = look.twist * 2 * .pi - .pi / 2
         return Point(cos(a) * r, sin(a) * r + dial.y)
     }
@@ -188,21 +219,26 @@ import UIKit
     // MARK: Controls
 
     /// Opens a menu, or closes it if it is the open one.
-    func toggle(_ menu: Menu) { self.menu = self.menu == menu ? nil : menu; ask() }
+    func toggle(_ menu: Menu) {
+        self.menu = self.menu == menu ? nil : menu
+        if self.menu == .history { note() }
+        ask()
+    }
     func closeMenu() { if menu != nil { menu = nil; ask() } }
 
     /// Changes how it looks, in place.
-    private func restyle(_ change: (inout Look) -> Void) { change(&look); if liftedAt == nil { settle() } else { ask() } }
+    private func restyle(_ change: (inout Look) -> Void) { change(&look); if liftedAt == nil { settle() } else { ask() }; note() }
     /// Changes its shape, and grows it again.
-    private func regrow(_ change: (inout Look) -> Void) { change(&look); if liftedAt == nil { begin(faster: design.timing.replayFaster) } }
+    private func regrow(_ change: (inout Look) -> Void) { change(&look); note(); if liftedAt == nil { begin(faster: design.timing.replayFaster) } }
 
     func press(_ control: Control) {
         switch control {
         case .menu(let menu): toggle(menu)
-        case .everyStyle: closeMenu()
+        case .everyStyle: closeMenu(); if let all, all.goal == 0 { fly(into: look.style) } else { lookAll() }
         case .motion:
             closeMenu()
-            isMotionOn.toggle()
+            history.isMotionOn.toggle()
+            store?.save(history)
             if isMotionOn { restedAt = -.infinity }
             ask()
         case .shuffle:
@@ -215,10 +251,123 @@ import UIKit
         case .mix(let mix): restyle { $0.mix = mix }
         case .colorBy(let by): restyle { $0.colorBy = by }
         case .ground: restyle { $0.ground = $0.ground == .light ? .dark : .light }
-        case .style(let style): regrow { $0.style = style }
+        case .style(let style): if all != nil { closeMenu(); fly(into: style) } else { regrow { $0.style = style } }
         case .copies(let n): regrow { $0.copies = n }
         case .pen(let pen): restyle { $0.pen = pen }
+        case .undo: step(-1)
+        case .redo: step(1)
+        case .reset: history.isMotionOn = true; regrow { $0 = design.defaults }; store?.save(history)
+        case .savePhoto, .saveMovie: save(control)
         }
+    }
+
+    // MARK: History
+
+    /// Records how things are now as a step, unless nothing changed.
+    private func note() {
+        waiting?.cancel()
+        if history.note(strokes, look, limits: design.history) { store?.save(history) }
+    }
+    /// The same, once a drag has stopped for a moment.
+    private func noteSoon() {
+        waiting?.cancel()
+        waiting = Task { try? await Task.sleep(for: .milliseconds(350)); if !Task.isCancelled { note() } }
+    }
+
+    private func step(_ d: Int) {
+        note()
+        guard history.move(by: d) != nil else { return }
+        stopGrowing()
+        show()
+        if strokes.isEmpty { leaveAll() }
+        if history.isDrawing { startOver(); liftedAt = now } else { liftedAt = nil; settle() }
+        store?.save(history)
+    }
+    /// Puts the current step on screen.
+    private func show() {
+        guard history.steps.indices.contains(history.at) else { return }
+        (strokes, look) = (history.strokes, history.steps[history.at].look)
+        remeasure()
+    }
+
+    /// Goes back to a look tried earlier on this drawing.
+    func pick(_ look: Look) { restyle { $0 = look } }
+
+    private struct Thumbnail: Hashable { let shape: Int, look: Look, side, pixels: Double }
+    /// One look on this drawing as a small square, with heavier lines.
+    func thumbnail(_ look: Look, pixels: Double) async -> UIImage? {
+        guard let sketch, let renderer, history.steps.indices.contains(history.at) else { return nil }
+        let side = min(layout.size.width, layout.size.height), key = Thumbnail(shape: history.steps[history.at].shape, look: look, side: side, pixels: pixels)
+        if let known = thumbnails[key] { return known }
+        let scene = pictures.finished(sketch, look, bolder: 2.4, width: side, height: side, bendsLines: false)
+        guard let made = try? await renderer.pixels(of: Picture(scene: scene, sketch: sketch, ground: design.palette(look)[0], size: SIMD2(side, side), pixels: pixels / side)), let image = Self.image(made, width: Int(pixels.rounded())) else { return nil }
+        if thumbnails.count > 240 { thumbnails = [:] }
+        thumbnails[key] = image
+        return image
+    }
+
+    // MARK: Every style at once
+
+    /// Pulls back from the style on screen until all nine show.
+    private func lookAll() {
+        guard hasDrawing else { return }
+        if liftedAt != nil || pace != nil { begin() }
+        stopGrowing()
+        growth = rounds
+        if all == nil { all = AllStyles(center: design.styles.firstIndex(of: look.style) ?? 0) } else { all?.goal = 0 }
+        (isSeeingAll, lastFrame) = (true, now)
+        ask()
+    }
+
+    /// Flies into one style.
+    func fly(into style: Style) {
+        guard all != nil else { return }
+        if menu != nil { closeMenu(); return } // the first tap only closes the menu
+        all?.center = design.styles.firstIndex(of: style) ?? 0
+        all?.goal = 1
+        isAtTiles = false
+        look.style = style
+        lastFrame = now
+        note()
+        ask()
+    }
+
+    private func leaveAll() {
+        guard all != nil else { return }
+        (all, isSeeingAll, isAtTiles) = (nil, false, false)
+        renderer?.forgetTiles()
+    }
+
+    private func allFrame(_ sketch: Sketch, at time: Double) -> Frame {
+        guard var view = all else { preconditionFailure("The view of every style is not open") }
+        let step = min(0.05, max(0, time - lastFrame)), way = view.goal - view.zoom, w = layout.size.width, h = layout.size.height, pixels = density
+        lastFrame = time
+        if !isHeld {
+            speed += min(step * 1.4, max(-step * 1.4, (isMotionOn ? 1 : 0) - speed))
+            motion += step * design.timing.roundsPerSecond * speed
+        }
+        if way != 0 { view.zoom = isStill ? view.goal : way > 0 ? min(1, view.zoom + step / 0.5) : max(0, view.zoom - step / 0.5) }
+
+        let full = AllStyles.boxes(layout.size, isSide: layout.isSide), seen = view.seen(full, width: w), palette = design.palette(look), e = view.eased
+        func scene(_ i: Int, bolder: Double) -> Scene {
+            var look = look
+            look.style = design.styles[i]
+            return engine.finished(sketch, look, motion: motion, bolder: bolder, width: w, height: h, bendsLines: false)
+        }
+        // while things move, a few tiles a frame keep up; while the camera flies, one
+        let turns = view.last < 0 ? 9 : speed > 0 ? (way != 0 ? 1 : 3) : min(3, view.stale)
+        let fresh = (0 ..< turns).map { _ in view.last = (view.last + 1) % 9; return (place: view.last, scene: scene(view.last, bolder: 2)) }
+        view.stale = max(0, view.stale - turns)
+        var chosen: (place: Int, scene: Scene)?
+        if e > 0 {
+            let scene = scene(view.center, bolder: 2 - e)
+            chosen = (view.center, scene)
+            rounds = Double(scene.rounds); growth = rounds
+        }
+        all = view
+        let sheet = Sheet(fresh: fresh, chosen: chosen, boxes: seen.boxes, corner: seen.corner, tilePixels: full[0].width / w * pixels, sketch: sketch, ground: palette[0].mixed(with: palette[1], 1 - e), tileGround: palette[0], size: SIMD2(w, h), pixels: pixels)
+        if view.zoom == 1, view.goal == 1 { leaveAll(); restedAt = -.infinity } else if isAtTiles != (view.zoom == 0 && view.goal == 0) { isAtTiles.toggle() }
+        return Frame(content: .sheet(sheet), needsAnother: isMotionOn || speed > 0 || view.stale > 0 || view.zoom != view.goal || all == nil)
     }
 
     // MARK: Quiet marks
@@ -280,21 +429,31 @@ import UIKit
 extension Point {
     var size: Double { hypot(x, y) }
 }
+extension CGSize {
+    nonisolated var vector: SIMD2<Double> { SIMD2(Double(width), Double(height)) }
+}
 
 #if DEBUG
 extension Studio {
     /// For checks: THALLO_DEMO names a file with a drawing, a look, a menu, and a moment to hold still at.
-    private struct Demo: Decodable { let strokes: [[Point]]; let look: Look; var menu: Menu?; var growth, motion: Double?; var isMoving: Bool? }
+    /// looks fills the history first. zoom opens the view of every style, from 0 for all the tiles to 1 for the whole screen.
+    private struct Demo: Decodable { let strokes: [[Point]]; let look: Look; var menu: Menu?; var growth, motion, zoom: Double?; var isMoving: Bool?; var looks: [Look]? }
 
-    private func loadDemo() {
-        guard let path = ProcessInfo.processInfo.environment["THALLO_DEMO"], let data = FileManager.default.contents(atPath: path), let demo = try? JSONDecoder().decode(Demo.self, from: data) else { return }
-        (strokes, look, menu, isMotionOn) = (demo.strokes, demo.look, demo.menu, demo.isMoving ?? false)
+    private func loadDemo() -> Bool {
+        guard let path = ProcessInfo.processInfo.environment["THALLO_DEMO"], let data = FileManager.default.contents(atPath: path), let demo = try? JSONDecoder().decode(Demo.self, from: data) else { return false }
+        (strokes, look, menu, history.isMotionOn) = (demo.strokes, demo.look, demo.menu, demo.isMoving ?? false)
+        for look in (demo.looks ?? []) + [look] { history.note(strokes, look, limits: design.history) }
         sketch = Sketch(strokes)
         hasDrawing = !strokes.isEmpty
         restedAt = -.infinity
         measure()
         (growth, motion) = (demo.growth ?? rounds, demo.motion ?? 0)
         isHeld = demo.growth != nil
+        if let zoom = demo.zoom {
+            all = AllStyles(zoom: zoom, goal: isHeld ? zoom : 0, center: design.styles.firstIndex(of: look.style) ?? 0)
+            isSeeingAll = true
+        }
+        return true
     }
 }
 #endif

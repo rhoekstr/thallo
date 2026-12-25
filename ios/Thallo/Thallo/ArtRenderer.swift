@@ -10,6 +10,27 @@ struct Mark {
     var alpha: Double
 }
 
+/// One picture to draw: a scene and what goes over it.
+struct Picture {
+    var scene: Scene?, sketch: Sketch?, ground: RGB, marks: [Mark] = []
+    /// The size the scene was made for, and how many pixels make one unit of it.
+    var size: SIMD2<Double>, pixels: Double
+}
+
+/// Every style at once: nine small pictures of the whole screen, and maybe one of them at full size.
+struct Sheet {
+    /// Tiles to draw again. The others keep the picture they have.
+    var fresh: [(place: Int, scene: Scene)]
+    /// The tile that fills the screen when the camera is on it.
+    var chosen: (place: Int, scene: Scene)?
+    /// Where the tiles are, in points from the top left.
+    var boxes: [CGRect], corner: Double
+    /// Pixels of a tile for each point of the screen it shows.
+    var tilePixels: Double
+    var sketch: Sketch, ground, tileGround: RGB
+    var size: SIMD2<Double>, pixels: Double
+}
+
 /// Draws scenes with Metal. The drawing goes to the graphics chip once as triangles, then each frame sends only where the copies go.
 final class ArtRenderer {
     /// One copy, or one loose piece of line. Matches Stamp in the Metal code.
@@ -32,22 +53,23 @@ final class ArtRenderer {
     let device: any MTLDevice
     let queue: any MTLCommandQueue
     private let pipelines: [Kind: any MTLRenderPipelineState]
-    private let fan, cover: any MTLRenderPipelineState
-    private let paintsOnce, counts, covers: any MTLDepthStencilState
+    private let fan, cover, tile: any MTLRenderPipelineState
+    private let paintsOnce, counts, covers, always: any MTLDepthStencilState
     private let capsules: [Mesh]
-    private var meshes: [MeshKey: Mesh] = [:], meshSketch: Sketch?
+    /// For the last two drawings used, since a picture can be saved while the next drawing is under way.
+    private var meshes: [(sketch: Sketch, known: [MeshKey: Mesh])] = []
     /// Three sets of memory, so the next frame can be written while the last is still being drawn.
     private var spare: [(any MTLBuffer)?] = [nil, nil, nil], turn = 0, used = 0
     private let free = DispatchSemaphore(value: 3)
 
     init?() {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(), let library = try? device.makeLibrary(source: artShaders, options: nil) else { return nil }
-        func pipeline(_ vertex: String, _ kind: Kind, writesColor: Bool = true) -> (any MTLRenderPipelineState)? {
+        func pipeline(_ vertex: String, _ kind: Kind, _ fragment: String = "paint", writesColor: Bool = true) -> (any MTLRenderPipelineState)? {
             let d = MTLRenderPipelineDescriptor(), values = MTLFunctionConstantValues()
             var number = kind.rawValue
             values.setConstantValue(&number, type: .int, index: 0)
             d.vertexFunction = try? library.makeFunction(name: vertex, constantValues: values)
-            d.fragmentFunction = library.makeFunction(name: "paint")
+            d.fragmentFunction = library.makeFunction(name: fragment)
             d.rasterSampleCount = Self.samples; d.depthAttachmentPixelFormat = Self.depthFormat; d.stencilAttachmentPixelFormat = Self.depthFormat
             let c = d.colorAttachments[0]!
             c.pixelFormat = Self.pixelFormat; c.isBlendingEnabled = true; c.writeMask = writesColor ? .all : []
@@ -62,9 +84,10 @@ final class ArtRenderer {
             return device.makeDepthStencilState(descriptor: d)
         }
         guard let copy = pipeline("stampCorner", .copy), let disk = pipeline("stampCorner", .disk), let whirl = pipeline("stampCorner", .whirl), let piece = pipeline("stampCorner", .piece),
-              let fan = pipeline("fanCorner", .piece, writesColor: false), let cover = pipeline("coverCorner", .piece),
+              let fan = pipeline("fanCorner", .piece, writesColor: false), let cover = pipeline("coverCorner", .piece), let tile = pipeline("tileCorner", .piece, "tile"), let always = test(.always, writes: false),
               let paintsOnce = test(.less, writes: true), let counts = test(.always, writes: false, stencil: (.always, .invert)), let covers = test(.less, writes: true, stencil: (.notEqual, .zero)) else { return nil }
-        (self.device, self.queue, self.fan, self.cover, self.paintsOnce, self.counts, self.covers) = (device, queue, fan, cover, paintsOnce, counts, covers)
+        (self.device, self.queue, self.fan, self.cover, self.tile) = (device, queue, fan, cover, tile)
+        (self.paintsOnce, self.counts, self.covers, self.always) = (paintsOnce, counts, covers, always)
         pipelines = [.copy: copy, .disk: disk, .whirl: whirl, .piece: piece]
         capsules = [2, 5, 16].compactMap { Self.upload(ArtMesh(capsuleSteps: $0), device) }
     }
@@ -81,44 +104,115 @@ final class ArtRenderer {
 
     /// level is an index into tolerances, or for bent copies how many points to skip.
     private func mesh(_ sketch: Sketch, isBent: Bool, isFilled: Bool, level: Int) -> Mesh? {
-        if meshSketch !== sketch { meshes = [:]; meshSketch = sketch }
-        let key = MeshKey(isBent: isBent, isFilled: isFilled, level: level)
-        if let known = meshes[key] { return known }
+        if let i = meshes.firstIndex(where: { $0.sketch === sketch }) { meshes.append(meshes.remove(at: i)) } else { meshes = meshes.suffix(1) + [(sketch, [:])] }
+        let last = meshes.count - 1, key = MeshKey(isBent: isBent, isFilled: isFilled, level: level)
+        if let known = meshes[last].known[key] { return known }
         let made = Self.upload(isBent ? ArtMesh(bending: sketch, isFilled: isFilled, skip: level) : ArtMesh(copiesOf: sketch, isFilled: isFilled, tolerance: Self.tolerances[level]), device)
-        meshes[key] = made
+        meshes[last].known[key] = made
         return made
     }
 
-    /// Draws one frame and hands it to finish, which presents or reads it.
-    /// - Parameters:
-    ///   - size: the size the scene was made for.
-    ///   - pixels: pixels for each unit of that size.
-    func draw(_ scene: Scene?, _ sketch: Sketch?, ground: RGB, marks: [Mark] = [], size: SIMD2<Double>, pixels: Double, into pass: MTLRenderPassDescriptor, finish: (any MTLCommandBuffer) -> Void) {
+    /// Everything sent to the chip in one go. finish presents it or waits for it.
+    private func send(_ encode: (any MTLCommandBuffer) -> Void, finish: (any MTLCommandBuffer) -> Void) {
         free.wait()
         guard let commands = queue.makeCommandBuffer() else { free.signal(); return }
+        turn = (turn + 1) % spare.count; used = 0
+        encode(commands)
+        commands.addCompletedHandler { [free] _ in free.signal() }
+        finish(commands)
+        commands.commit()
+    }
+
+    func draw(_ picture: Picture, into pass: MTLRenderPassDescriptor, finish: (any MTLCommandBuffer) -> Void) {
+        send({ paint(picture, into: pass, $0) }, finish: finish)
+    }
+
+    /// The tiles on screen, kept between frames.
+    private var tiles = Tiles()
+    func forgetTiles() { if !tiles.isEmpty { tiles = Tiles() } }
+
+    func draw(_ sheet: Sheet, into pass: MTLRenderPassDescriptor, finish: (any MTLCommandBuffer) -> Void) {
+        send({ paint(sheet, tiles, into: pass, $0) }, finish: finish)
+    }
+
+    // MARK: Pictures to keep
+
+    enum Trouble: Error { case tooLarge, interrupted }
+
+    /// Draws off screen, and gives back the pixels: blue in the lowest byte, then green, then red.
+    func pixels(of picture: Picture) async throws -> [UInt32] {
+        try await read(picture.size, picture.pixels) { paint(picture, into: $0.pass, $1) }
+    }
+    func pixels(of sheet: Sheet) async throws -> [UInt32] {
+        try await read(sheet.size, sheet.pixels) { paint(sheet, Tiles(), into: $0.pass, $1) }
+    }
+
+    private func read(_ size: SIMD2<Double>, _ pixels: Double, _ encode: (Canvas, any MTLCommandBuffer) -> Void) async throws -> [UInt32] {
+        let width = Int((size.x * pixels).rounded()), height = Int((size.y * pixels).rounded()), row = width * 4
+        guard let canvas = Canvas(device, width, height), let copy = device.makeBuffer(length: row * height, options: .storageModeShared) else { throw Trouble.tooLarge }
+        let isDone = await withCheckedContinuation { done in
+            var isSent = false
+            send({ commands in
+                encode(canvas, commands)
+                guard let blit = commands.makeBlitCommandEncoder() else { return }
+                blit.copy(from: canvas.texture, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(), sourceSize: MTLSize(width: width, height: height, depth: 1), to: copy, destinationOffset: 0, destinationBytesPerRow: row, destinationBytesPerImage: row * height)
+                blit.endEncoding()
+            }, finish: { isSent = true; $0.addCompletedHandler { done.resume(returning: $0.status == .completed) } })
+            if !isSent { done.resume(returning: false) }
+        }
+        guard isDone else { throw Trouble.interrupted }
+        return Array(UnsafeBufferPointer(start: copy.contents().bindMemory(to: UInt32.self, capacity: width * height), count: width * height))
+    }
+
+    // MARK: Drawing
+
+    private func begin(_ pass: MTLRenderPassDescriptor, _ ground: RGB, _ commands: any MTLCommandBuffer) -> (any MTLRenderCommandEncoder)? {
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: ground.red, green: ground.green, blue: ground.blue, alpha: 1)
         pass.depthAttachment.loadAction = .clear; pass.depthAttachment.clearDepth = 1; pass.depthAttachment.storeAction = .dontCare
         pass.stencilAttachment.loadAction = .clear; pass.stencilAttachment.clearStencil = 0; pass.stencilAttachment.storeAction = .dontCare
-        turn = (turn + 1) % spare.count; used = 0
-        if let g = commands.makeRenderCommandEncoder(descriptor: pass) {
-            var screen = Screen(toClip: SIMD2(Float(2 / size.x), Float(-2 / size.y)), center: .zero, middle: .zero, turn: 0, radius: 1, unit: Float(min(size.x, size.y) / 2), reach: Float(scene?.gradient?.reach ?? 1), ground: ground.packed(), isTall: 0, usesGradient: scene?.gradient == nil ? 0 : 1)
-            var gradient = scene?.gradient?.colors.map { $0.packed() } ?? [0]
-            g.setFragmentBytes(&gradient, length: gradient.count * 4, index: 2)
-            g.setDepthStencilState(paintsOnce)
-            if let scene, let sketch {
-                switch scene.content {
-                case .copies(let copies): draw(copies, scene, sketch, pixels, &screen, g)
-                case .curves(let curves): draw(curves, scene, sketch, &screen, g)
-                case .edges(let edges): draw(edges, scene, sketch, pixels, &screen, g)
-                }
+        return commands.makeRenderCommandEncoder(descriptor: pass)
+    }
+
+    private func paint(_ picture: Picture, into pass: MTLRenderPassDescriptor, _ commands: any MTLCommandBuffer) {
+        guard let g = begin(pass, picture.ground, commands) else { return }
+        let scene = picture.scene, size = picture.size
+        var screen = Screen(toClip: SIMD2(Float(2 / size.x), Float(-2 / size.y)), center: .zero, middle: .zero, turn: 0, radius: 1, unit: Float(min(size.x, size.y) / 2), reach: Float(scene?.gradient?.reach ?? 1), ground: picture.ground.packed(), isTall: 0, usesGradient: scene?.gradient == nil ? 0 : 1)
+        var gradient = scene?.gradient?.colors.map { $0.packed() } ?? [0]
+        g.setFragmentBytes(&gradient, length: gradient.count * 4, index: 2)
+        g.setDepthStencilState(paintsOnce)
+        if let scene, let sketch = picture.sketch {
+            switch scene.content {
+            case .copies(let copies): draw(copies, scene, sketch, picture.pixels, &screen, g)
+            case .curves(let curves): draw(curves, scene, sketch, &screen, g)
+            case .edges(let edges): draw(edges, scene, sketch, picture.pixels, &screen, g)
             }
-            if !marks.isEmpty { draw(marks, pixels, &screen, g) }
-            g.endEncoding()
         }
-        commands.addCompletedHandler { [free] _ in free.signal() }
-        finish(commands)
-        commands.commit()
+        if !picture.marks.isEmpty { draw(picture.marks, picture.pixels, &screen, g) }
+        g.endEncoding()
+    }
+
+    private func paint(_ sheet: Sheet, _ tiles: Tiles, into pass: MTLRenderPassDescriptor, _ commands: any MTLCommandBuffer) {
+        func refresh(_ canvas: inout Canvas?, _ scene: Scene, _ pixels: Double) {
+            let width = Int((sheet.size.x * pixels).rounded()), height = Int((sheet.size.y * pixels).rounded())
+            if canvas?.texture.width != width || canvas?.texture.height != height { canvas = Canvas(device, width, height) }
+            if let canvas { paint(Picture(scene: scene, sketch: sheet.sketch, ground: sheet.tileGround, size: sheet.size, pixels: pixels), into: canvas.pass, commands) }
+        }
+        for (place, scene) in sheet.fresh { refresh(&tiles.small[place], scene, sheet.tilePixels) }
+        if let chosen = sheet.chosen { refresh(&tiles.big, chosen.scene, sheet.pixels) }
+
+        guard let g = begin(pass, sheet.ground, commands) else { return }
+        var screen = SIMD4(Float(sheet.size.x), Float(sheet.size.y), Float(sheet.pixels), Float(sheet.corner))
+        g.setRenderPipelineState(tile); g.setDepthStencilState(always)
+        g.setVertexBytes(&screen, length: 16, index: 1); g.setFragmentBytes(&screen, length: 16, index: 1)
+        for (i, box) in sheet.boxes.enumerated() {
+            guard let picture = sheet.chosen?.place == i ? tiles.big : tiles.small[i], box.intersects(CGRect(x: 0, y: 0, width: sheet.size.x, height: sheet.size.y)) else { continue }
+            var place = SIMD4(Float(box.minX), Float(box.minY), Float(box.width), Float(box.height))
+            g.setVertexBytes(&place, length: 16, index: 0)
+            g.setFragmentTexture(picture.texture, index: 0)
+            g.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
+        g.endEncoding()
     }
 
     private func draw(_ copies: [Scene.Copy], _ scene: Scene, _ sketch: Sketch, _ pixels: Double, _ screen: inout Screen, _ g: any MTLRenderCommandEncoder) {
@@ -234,6 +328,32 @@ final class ArtRenderer {
         g.setVertexBufferOffset(offset + run.lowerBound * MemoryLayout<Stamp>.stride, index: 0)
         g.drawIndexedPrimitives(type: .triangle, indexCount: mesh.count, indexType: .uint32, indexBuffer: mesh.indices, indexBufferOffset: 0, instanceCount: run.count)
     }
+}
+
+/// Somewhere off screen to draw, with smooth edges.
+private final class Canvas {
+    let texture: any MTLTexture, pass = MTLRenderPassDescriptor()
+
+    init?(_ device: any MTLDevice, _ width: Int, _ height: Int) {
+        func make(_ format: MTLPixelFormat, isResult: Bool = false) -> (any MTLTexture)? {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+            d.storageMode = isResult ? .private : .memoryless; d.usage = isResult ? [.renderTarget, .shaderRead] : .renderTarget
+            if !isResult { d.textureType = .type2DMultisample; d.sampleCount = ArtRenderer.samples }
+            return device.makeTexture(descriptor: d)
+        }
+        guard width > 0, height > 0, max(width, height) <= 16384, let texture = make(ArtRenderer.pixelFormat, isResult: true), let smoothing = make(ArtRenderer.pixelFormat), let depth = make(ArtRenderer.depthFormat) else { return nil }
+        self.texture = texture
+        pass.colorAttachments[0].texture = smoothing
+        pass.colorAttachments[0].resolveTexture = texture
+        pass.colorAttachments[0].storeAction = .multisampleResolve
+        pass.depthAttachment.texture = depth
+        pass.stencilAttachment.texture = depth
+    }
+}
+
+private final class Tiles {
+    var small = [Canvas?](repeating: nil, count: 9), big: Canvas?
+    var isEmpty: Bool { big == nil && small.allSatisfy { $0 == nil } }
 }
 
 private extension RGB {

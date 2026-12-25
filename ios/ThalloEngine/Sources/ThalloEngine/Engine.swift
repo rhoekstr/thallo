@@ -67,6 +67,13 @@ public final class Engine {
         }
         return finish(.copies(copies), rounds: rounds)
     }
+
+    /// The same, grown exactly as far as it grows on screen. At rest, the two bent styles can stop just short of full size.
+    public func finished(_ sketch: Sketch, _ look: Look, motion: Double = 0, bolder: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
+        let canStopShort = motion == 0 && (look.style == .disk || look.style == .whirl)
+        let growth = canStopShort ? Double(scene(sketch, look, growth: 1e6, width: width, height: height, bendsLines: false).rounds) : 1e6
+        return scene(sketch, look, growth: growth, motion: motion, bolder: bolder, width: width, height: height, bendsLines: bendsLines)
+    }
 }
 
 /// What every style is given.

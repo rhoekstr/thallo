@@ -2,7 +2,7 @@ import ThalloEngine
 
 /// What each button is called, how it looks, and whether it is on.
 extension Studio {
-    func tray(_ menu: Menu) -> Layout.Tray? { layout.filled(design, look).trays[menu] }
+    func tray(_ menu: Menu) -> Layout.Tray? { layout.filled(design, look, pictures: menu == .history ? history.looks.count : 0).trays[menu] }
 
     func name(_ control: Control) -> String {
         switch control {
@@ -22,6 +22,11 @@ extension Studio {
         case .style(let style): design.names.styles[style] ?? style.rawValue
         case .copies(let n): "\(n) copies"
         case .pen(let pen): design.names.pens[pen] ?? pen.rawValue
+        case .undo: "Undo"
+        case .redo: "Redo"
+        case .reset: "Reset options"
+        case .savePhoto: "Save photo"
+        case .saveMovie: "Save video"
         }
     }
 
@@ -45,13 +50,19 @@ extension Studio {
         case .style(let style): Icon.styles[style] ?? .motion
         case .copies(let n): .copies(n)
         case .pen(let pen): Icon.pens[pen] ?? .motion
+        case .undo: .undo
+        case .redo: .redo
+        case .reset: .reset
+        case .savePhoto: .photo
+        case .saveMovie: .movie
         }
     }
 
     func isOn(_ control: Control) -> Bool {
         switch control {
         case .menu(let menu): self.menu == menu
-        case .everyStyle, .shuffle, .ground: false
+        case .everyStyle: isSeeingAll
+        case .shuffle, .ground, .undo, .redo, .reset, .savePhoto, .saveMovie: false
         case .motion: isMotionOn
         case .rainbow(let r): look.rainbow == r
         case .theme(let key): look.rainbow == .off && look.theme == key
@@ -63,6 +74,14 @@ extension Studio {
         }
     }
 
-    /// History, saving and the all-styles view come with the next milestone.
-    func isEnabled(_ control: Control) -> Bool { ![.menu(.history), .everyStyle, .menu(.save)].contains(control) }
+    func isEnabled(_ control: Control) -> Bool {
+        switch control {
+        case .everyStyle: hasDrawing
+        case .undo: history.canUndo
+        case .redo: history.canRedo
+        case .reset: !isMotionOn || look != design.defaults
+        case .saveMovie: !isSeeingAll
+        default: true
+        }
+    }
 }
