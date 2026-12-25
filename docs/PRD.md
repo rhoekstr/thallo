@@ -90,7 +90,7 @@ On the web, use the left side when the window is taller than it is wide **and** 
 | Line style | A squiggle at the current weight | Menu: thin, medium, bold, filled |
 | Motion | A pinwheel that spins while motion is on | Turns motion on or off. Off eases to a stop and holds that frame |
 | Shuffle | A fanned hand of cards | Changes everything but the drawing. With no drawing, uses a starter shape |
-| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG). iPhone: photo and video |
+| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG), and a shield that opens the privacy policy. iPhone: photo and video |
 
 ### Rules for menus
 - A menu opens beside its own button, and **one outline wraps the button and menu together**.

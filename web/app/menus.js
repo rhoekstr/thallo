@@ -54,6 +54,7 @@ tray('themes',v=>look(v==='rain'||v==='full'?{rain:v==='full'?v:true,...(A.S.mix
 tray('mix',v=>look({mix:v}));tray('by',v=>look({by:v}));tray('pen',v=>look({pen:v}));
 tray('mode',v=>{if(A.all){show(A.open);flyInto(v)}else again({mode:v})});tray('turn',v=>again({n:+v}));
 $('ground').addEventListener('click',()=>look({ground:A.S.ground==='light'?'dark':'light'}));
+$('policy').addEventListener('click',()=>window.open('https://awrylabs.com/thallo/privacy/','_blank','noopener'));
 $('spin').addEventListener('click',()=>{const{H}=A;H.move=!H.move;A.rest=H.move?-1e9:A.rest;keep();ask()});
 $('many').addEventListener('click',()=>A.all&&!A.all.to?flyInto(A.S.mode):lookAll());
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(A.open)return show(A.open);flyInto(b.dataset.v)}); /* with a menu open, a tap only closes it */
