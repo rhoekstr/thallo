@@ -1,7 +1,8 @@
 /* The split engine against the frozen prototype itself: thousands of random looks, drawings and moments must match exactly.
    Color by copy and round came later, so it is left out here and checked by the fixtures.
    The bloom is changed on purpose: its largest round fades while it moves, where the prototype drops it all at once. Only that opacity is allowed to differ.
-   Edge of edges draws a bloom when the drawing is too straight, so it is allowed there too. */
+   Edge of edges draws a bloom when the drawing is too straight, so it is allowed there too.
+   Still SVGs of shrink and branches are changed on purpose too: the prototype's stack their copies differently from the screen. saving.test.mjs checks those against the screen instead. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -43,5 +44,5 @@ for(const mode of ORDER)test(mode,()=>{
    const a=old.run(S,live,P,z,bolder,w,h),b=scene({S,live,P,z,bolder},w,h),what=`${mode} #${i} P=${P} z=${z}`;
    assert.equal(b.N,a.N,what);same(text(z&&(mode==='bloom'||mode==='edges'&&b.put)?unfaded(b):b),text(a.sc),what)}
   assert.equal(loopLength(S),old.loop(S));
-  if(i<12){const z=i%2?rnd()*3:0;same(plain(toSVG({S,P:full,z},w,h)),old.svg(S,full,z,w,h),`${mode} svg #${i}`)}}
+  if(i<12&&mode!=='shrink'&&mode!=='branches'){const z=i%2?rnd()*3:0;same(plain(toSVG({S,P:full,z},w,h)),old.svg(S,full,z,w,h),`${mode} svg #${i}`)}}
 });

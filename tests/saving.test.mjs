@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {toMovingSVG} from '../web/draw/moving.js';
+import {toSVG} from '../web/draw/svg.js';
 import {mp4} from '../web/draw/mp4.js';
 import {scene} from '../web/engine/scene.js';
-import {base,ORDER,STARTS,SAVING} from '../web/engine/design.js';
+import {base,COPIES,ORDER,STARTS,SAVING} from '../web/engine/design.js';
 
 for(const mode of ORDER)test(`animated SVG: ${mode}`,()=>{for(const by of['round','copy','both','distance'])for(const pen of['mid','fill']){
  const s=toMovingSVG({...base,strokes:STARTS[1],mode,by,pen},390,844),what=`${mode} ${by} ${pen}`;
@@ -32,21 +33,25 @@ for(const mode of ORDER)test(`moving SVG of ${mode} up close shows the camera's 
  assert.match(svg,/viewBox="25 -92.5 200 125" width="800" height="500"/);assert.ok(svg.length<8e6,`${svg.length} characters`);assert.doesNotMatch(svg,/NaN|undefined|Infinity/)});
 
 /* Follows every link in the file, as it stands at the start, down to the drawings, in the order they are laid down */
-function laidDown(svg){
+function laidDown(svg,ink='fill'){
  const root={kids:[],at:{}},open=[root],ids={};
  for(const[,end,name,rest,self]of svg.matchAll(/<(\/?)([a-zA-Z]+)([^>]*?)(\/?)>/g)){if(end){open.pop();continue}
   const at=Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]])),e={name,at,kids:[]};open.at(-1).kids.push(e);if(at.id)ids[at.id]=e;if(!self)open.push(e)}
  const times=([a,b,c,d,e,f],[A,B,C,D,E,F])=>[a*A+c*B,b*A+d*B,a*C+c*D,b*C+d*D,a*E+c*F+e,b*E+d*F+f],out=[];
  const one=(kind,v)=>{const[x,y=kind==='scale'?x:0]=v.trim().split(/[ ,]+/).map(Number),r=x*Math.PI/180;return kind==='translate'?[1,0,0,1,x,y]:kind==='scale'?[x,0,0,y,0,0]:[Math.cos(r),Math.sin(r),-Math.sin(r),Math.cos(r),0,0]};
- const walk=(e,m,color)=>{let own=[...(e.at.transform||'').matchAll(/(\w+)\(([^)]*)\)/g)].reduce((a,t)=>times(a,one(t[1],t[2])),[1,0,0,1,0,0]);
+ const walk=(e,m,color,line)=>{let own=[...(e.at.transform||'').matchAll(/(\w+)\(([^)]*)\)/g)].reduce((a,t)=>times(a,one(t[1],t[2])),[1,0,0,1,0,0]);
   for(const k of e.kids)if(k.name==='animateTransform'){const v=one(k.at.type,k.at.values.split(';')[0]);own=k.at.additive?times(own,v):v}
-  m=times(m,own);color=e.at.fill&&e.at.fill!=='none'?e.at.fill:color;
-  if(e.name==='use'){const id=e.at.href.slice(1);if(id==='s')out.push({x:m[4],y:m[5],s:Math.hypot(m[0],m[1]),c:color});else walk(ids[id],m,color)}
-  else for(const k of e.kids)if(k.name!=='defs')walk(k,m,color)};
+  m=times(m,own);color=e.at[ink]&&e.at[ink]!=='none'?e.at[ink]:color;line=e.at['stroke-width']??line;
+  if(e.name==='use'){const id=e.at.href.slice(1);if(id==='s')out.push({x:m[4],y:m[5],s:Math.hypot(m[0],m[1]),c:color,lw:+line});else walk(ids[id],m,color,line)}
+  else for(const k of e.kids)if(e.name!=='defs'||k.name==='mask')walk(k,m,color,line)}; /* when color follows distance, the copies are in a mask */
  walk(root,[1,0,0,1,0,0]);return out}
 
 /* copies overlap, so the file has to lay them down in the same order as the screen */
-for(const mode of['shrink','branches'])test(`animated SVG of ${mode} stacks its copies like the screen`,()=>{for(const by of['round','copy','both'])for(const n of[3,8]){
- const S={...base,strokes:STARTS[1],mode,by,n,pen:'fill'},got=laidDown(toMovingSVG(S,800,500)),want=scene({S,P:1e3,z:1e-7,every:()=>true},800,500).put,what=`${mode} ${by} ${n}`;
- assert.equal(got.length,want.length,what);
- want.forEach((c,i)=>{const g=got[i];assert.ok(Math.hypot(g.x-c.x,g.y-c.y)<1&&Math.abs(g.s-c.s)<.02*c.s+.002,`${what}: copy ${i} is at ${g.x},${g.y}, not ${c.x},${c.y}`);assert.equal(g.c,c.c,`${what}: color of copy ${i}`)})}});
+const matches=(got,want,what)=>{assert.equal(got.length,want.length,what);
+ want.forEach((c,i)=>{const g=got[i];assert.ok(Math.hypot(g.x-c.x,g.y-c.y)<.05&&Math.abs(g.s-c.s)<.001*c.s+.001,`${what}: copy ${i} is at ${g.x},${g.y}, not ${c.x},${c.y}`);assert.equal(g.c,c.c,`${what}: color of copy ${i}`);assert.ok(Math.abs(g.lw/c.lw-1)<.006,`${what}: line of copy ${i} is ${g.lw}, not ${c.lw}`)})};
+for(const mode of['shrink','branches']){
+ test(`animated SVG of ${mode} stacks its copies like the screen`,()=>{for(const by of['round','copy','both'])for(const n of[3,8]){
+  const S={...base,strokes:STARTS[1],mode,by,n,pen:'fill'};matches(laidDown(toMovingSVG(S,800,500)),scene({S,P:1e3,z:1e-7,every:()=>true},800,500).put,`${mode} ${by} ${n}`)}});
+ test(`still SVG of ${mode} is the screen, copy by copy`,()=>{let i=0;for(const by of['round','copy','both','distance'])for(const n of COPIES)for(const z of[0,.37,2.6]){i++;
+  const pen=['fill','mid','thin'][i%3],mix=['one','two','blend'][i%2+(i%5>2)],S={...base,strokes:STARTS[i%STARTS.length],mode,by,n,pen,mix,size:{...base.size,[mode]:i*.37%1},tw:{...base.tw,[mode]:i*.61%1}},run={S,P:1e3,z,...(i%4?{}:{zoom:5,x:200,y:-90})};
+  matches(laidDown(toSVG(run,800,500),pen==='fill'?'fill':'stroke'),scene({...run,every:()=>true},800,500).put,`${mode} ${by} ${n} ${pen} z=${z}`)}})}
