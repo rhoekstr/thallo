@@ -1,6 +1,9 @@
 import SwiftUI
 
-/// Who made this, what happens to your drawings, and how to write to us. Opens from the awryLabs logo at the end of the Save menu.
+/// The studio's name, set in type as in its other apps.
+let awryLabs = Text("\(Text("awry").italic().fontWeight(.light))\(Text("Labs").fontWeight(.bold))")
+
+/// Who made this, what happens to your drawings, and how to write to us. Opens from awryLabs in the title.
 struct AboutView: View {
     let ink, ground, accent: SwiftUI.Color
     @State private var height: CGFloat = 340
@@ -17,7 +20,7 @@ struct AboutView: View {
                     Link(destination: Self.site) {
                         HStack(spacing: 10) {
                             IconView(icon: .awryLabs, side: 44, inset: 0, ink: ink, ground: ground)
-                            Text("\(Text("awry").italic().fontWeight(.regular))\(Text("Labs").fontWeight(.bold))").font(.largeTitle).lineLimit(1).minimumScaleFactor(0.5)
+                            awryLabs.font(.largeTitle).lineLimit(1).minimumScaleFactor(0.5)
                         }
                     }
                     .accessibilityLabel("awryLabs")

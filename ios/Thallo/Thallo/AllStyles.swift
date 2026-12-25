@@ -1,5 +1,6 @@
 import CoreGraphics
 import ThalloEngine
+import UIKit
 
 /// The view of every style at once. Each tile is a small picture of the whole screen, so picking one simply flies the camera into it.
 struct AllStyles {
@@ -13,11 +14,11 @@ struct AllStyles {
     /// How many still show an older look.
     var stale = 9
 
-    /// Where nine tiles sit. clear is the room the buttons take, or nothing for a sheet to be saved.
-    static func boxes(_ size: CGSize, clear: (left: CGFloat, foot: CGFloat) = (0, 0)) -> [CGRect] {
-        let gap = 8.0, pad = 10.0, left = max(pad, clear.left), foot = max(pad, clear.foot)
-        let s = min((size.width - left - pad - 2 * gap) / 3 / size.width, (size.height - foot - pad - 2 * gap) / 3 / size.height), w = size.width * s, h = size.height * s
-        let x = left + (size.width - left - pad - 3 * w - 2 * gap) / 2, y = pad + (size.height - foot - pad - 3 * h - 2 * gap) / 2
+    /// Where nine tiles sit. clear is the room the buttons and the title take, or nothing for a sheet to be saved.
+    static func boxes(_ size: CGSize, clear: UIEdgeInsets = .zero) -> [CGRect] {
+        let gap = 8.0, pad = 10.0, left = max(pad, clear.left), right = max(pad, clear.right), top = max(pad, clear.top), foot = max(pad, clear.bottom)
+        let s = min((size.width - left - right - 2 * gap) / 3 / size.width, (size.height - foot - top - 2 * gap) / 3 / size.height), w = size.width * s, h = size.height * s
+        let x = left + (size.width - left - right - 3 * w - 2 * gap) / 2, y = top + (size.height - foot - top - 3 * h - 2 * gap) / 2
         return (0 ..< 9).map { CGRect(x: x + Double($0 % 3) * (w + gap), y: y + Double($0 / 3) * (h + gap), width: w, height: h) }
     }
 

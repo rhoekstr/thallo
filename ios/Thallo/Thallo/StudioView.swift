@@ -29,6 +29,7 @@ struct StudioView: View {
 
     @ViewBuilder private func buttons(_ ink: SwiftUI.Color, _ ground: SwiftUI.Color) -> some View {
         ZStack(alignment: .topLeading) {
+            TitleView(frame: studio.layout.title, isSide: studio.layout.isSide, ink: ink, backing: ground.opacity(studio.isSeeingAll ? 0 : 0.6)) { studio.isShowingAbout = true }
             if studio.isAtTiles { TileButtons(studio: studio, ink: ink) { label = $0 } }
             if let menu = studio.menu, let tray = studio.tray(menu) {
                 MenuTray(tray: tray, isSide: studio.layout.isSide, isStill: isStill, ink: ink, ground: ground) { button($0, isInMenu: true, ink, ground) } strip: {
@@ -47,6 +48,28 @@ struct StudioView: View {
                     progress: studio.saving?.control == placed.control && placed.control == .saveMovie ? studio.saving?.part : nil, verdict: studio.verdict?.control == placed.control ? studio.verdict : nil,
                     show: { isShown in label = isShown ? ButtonLabel(text: studio.name(placed.control), button: placed.frame, isBeside: studio.layout.isSide && !isInMenu) : nil },
                     press: { studio.press(placed.control) })
+    }
+}
+
+/// The app's name and the studio's. The studio's opens a page about it, and a line can start on the app's.
+private struct TitleView: View {
+    let frame: CGRect, isSide: Bool, ink, backing: SwiftUI.Color, open: () -> Void
+
+    var body: some View {
+        let layout = isSide ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
+            Text("Thallo").font(.system(size: 24, weight: .bold)).padding(.horizontal, 12).frame(height: isSide ? 36 : 44).background(backing, in: .capsule)
+                .allowsHitTesting(false)
+                .accessibilityAddTraits(.isHeader)
+            if !isSide { Spacer(minLength: 0).allowsHitTesting(false) }
+            Button(action: open) { awryLabs.font(.system(size: 17)).padding(.horizontal, 12).frame(height: 44).background(backing, in: .capsule).contentShape(.capsule) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("About awryLabs")
+        }
+        .lineLimit(1).fixedSize(horizontal: isSide, vertical: false)
+        .foregroundStyle(ink)
+        .frame(width: frame.width, height: frame.height, alignment: isSide ? .topTrailing : .center)
+        .offset(x: frame.minX, y: frame.minY)
     }
 }
 

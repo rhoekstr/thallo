@@ -67,6 +67,14 @@ import UIKit
     /// Pixels for each point.
     private var density: Double { Double(view?.traitCollection.displayScale ?? 1) }
     var isPausing: Bool { liftedAt != nil }
+    /// Held on one picture for a check, with no splash screen before it.
+    static var isDemo: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["THALLO_DEMO"] != nil
+        #else
+        false
+        #endif
+    }
 
     init() {
         func shared(_ name: String) -> Data {
@@ -81,8 +89,9 @@ import UIKit
         #endif
         store = Store()
         if let known = store?.load(), known.isSound(design) { history = known; show() } else { note() }
-        begin(faster: 1.6, isQuiet: true)
     }
+    /// The splash screen is done, so the drawing grows in.
+    func open() { begin(faster: 1.6, isQuiet: true) }
 
     // MARK: The frame
 
@@ -307,7 +316,6 @@ import UIKit
         case .redo: step(1)
         case .reset: history.isMotionOn = true; regrow { $0 = design.defaults }; store?.save(history)
         case .savePhoto, .saveMovie: save(control)
-        case .about: isShowingAbout = true
         }
     }
 

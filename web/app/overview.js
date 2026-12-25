@@ -13,7 +13,7 @@ import{HOME,toward}from'./camera.js';
 
 const tiles=[],small={c:null};let big=null;
 /* w and h are the canvas. On screen, the tiles keep to the part of it that Safari's bars leave clear */
-export function boxes(w,h,bare){const e=bare?0:A.bleed,H=h-2*e,g=8,pad=10,left=!bare&&A.clear.left||pad,foot=!bare&&A.clear.foot||pad,s=Math.min((w-left-pad-2*g)/3/w,(H-foot-pad-2*g)/3/h),a=w*s,b=h*s,x=left+(w-left-pad-3*a-2*g)/2,y=e+pad+(H-foot-pad-3*b-2*g)/2;return ORDER.map((m,i)=>({m,x:x+i%3*(a+g),y:y+Math.floor(i/3)*(b+g),w:a,h:b}))}
+export function boxes(w,h,bare){const e=bare?0:A.bleed,H=h-2*e,g=8,pad=10,[left,right,top,foot]=['left','right','top','foot'].map(k=>!bare&&A.clear[k]||pad),s=Math.min((w-left-right-2*g)/3/w,(H-foot-top-2*g)/3/h),a=w*s,b=h*s,x=left+(w-left-right-3*a-2*g)/2,y=e+top+(H-foot-top-3*b-2*g)/2;return ORDER.map((m,i)=>({m,x:x+i%3*(a+g),y:y+Math.floor(i/3)*(b+g),w:a,h:b}))}
 /* one style on its own small canvas, with lines twice as heavy so they read */
 export function tile(c,mode,w,h,px){c.width=Math.round(w*px);c.height=Math.round(h*px);paint(c.getContext('2d'),finished({S:{...A.S,mode},live:null,bolder:2},w,h),w,h,px,small)}
 const ground=e=>{const t=tokens(A.S);return mixc(t[0],t[1],1-e)};

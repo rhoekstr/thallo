@@ -9,7 +9,7 @@ enum Control: Hashable {
     case menu(Menu), everyStyle, motion, shuffle
     case rainbow(Rainbow), theme(String), mix(Mix), colorBy(ColorBy), ground
     case style(Style), copies(Int), pen(Pen)
-    case undo, redo, reset, savePhoto, saveMovie, about
+    case undo, redo, reset, savePhoto, saveMovie
 
     static let dock: [Control] = [.menu(.history), .menu(.colors), .menu(.style), .everyStyle, .menu(.pen), .motion, .shuffle, .menu(.save)]
 }
@@ -48,8 +48,16 @@ struct Layout: Equatable {
         }
     }
 
-    /// The room the buttons take from the left edge and the bottom one.
-    var clear: (left: CGFloat, foot: CGFloat) { isSide ? (dock[0].frame.maxX + 14, 0) : (0, size.height - dock[0].frame.minY + 14) }
+    /// Where the title goes, across from the buttons: along the top of a tall screen, in the far top corner of a wide one.
+    var title: CGRect {
+        let top = max(8, safeArea.top), right = max(8, safeArea.right)
+        return isSide ? CGRect(x: size.width - right - 116, y: top, width: 116, height: 80) : CGRect(x: 8, y: top, width: size.width - 16, height: 44)
+    }
+    /// The room the buttons and the title take from each edge.
+    var clear: UIEdgeInsets {
+        isSide ? UIEdgeInsets(top: 0, left: dock[0].frame.maxX + 14, bottom: 0, right: size.width - title.minX + 6)
+            : UIEdgeInsets(top: title.maxY + 6, left: 0, bottom: size.height - dock[0].frame.minY + 14, right: 0)
+    }
 
     // MARK: Menus
 
@@ -72,7 +80,7 @@ struct Layout: Equatable {
             return [Section(items: design.styles.isEmpty ? [] : Style.menuOrder.map { .button(.style($0)) }, side: side, gap: gap, maxWidth: isSide ? 236 : 256),
                     Section(items: design.copies.map { .button(.copies($0)) }, side: side, gap: gap)]
         case .pen: return [Section(items: Pen.allCases.map { .button(.pen($0)) }, side: side, gap: gap)]
-        case .save: return [Section(items: [.button(.savePhoto), .button(.saveMovie), .divider, .button(.about)], side: side, gap: gap)]
+        case .save: return [Section(items: [.button(.savePhoto), .button(.saveMovie)], side: side, gap: gap)]
         case .history:
             let tools = Section(items: [.button(.undo), .button(.redo), .divider, .button(.reset)], side: side, gap: gap, isAtStart: true), count = CGFloat(pictures)
             let room = isSide ? min(440, size.width - 104 - safeArea.left) : size.width < 700 ? min(326, size.width - 60) : 440
@@ -156,7 +164,7 @@ struct Layout: Equatable {
                 }
             }
         }
-        let U = min(size.width, size.height) / 2 * 0.82, far = isSide ? size.width : size.height, scale = min(1, max(0.25, ((far - hi) / 2 - 24) / U)), past = max(0, hi + U * scale + 22 - far / 2)
+        let U = min(size.width, size.height) / 2 * 0.82, far = isSide ? size.width : size.height, scale = min(1, max(0.25, ((far - clear.top - hi) / 2 - 24) / U)), past = max(0, hi + U * scale + 22 - far / 2)
         return (Tray(frame: frame, buttons: buttons, dividers: dividers, outline: outline, strip: strip?.offsetBy(dx: frame.minX, dy: frame.minY)), (isSide ? Point(past, 0) : Point(0, -past), scale))
     }
 }

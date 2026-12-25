@@ -34,7 +34,7 @@ const MENUS=['hist','pal','rep','pen','out'];
 const IPHONE=CSS.supports('-webkit-touch-callout','none');
 /* the buttons take the shorter side, where round art leaves room: along the bottom of a tall screen, down the left of a wide one */
 export function dockSide(){const w=innerWidth,h=innerHeight,put=(k,on)=>document.body.classList.toggle(k,on);A.side=w>h;put('side',A.side);put('slim',A.side||w<460);
- const d=$('dock').getBoundingClientRect();A.clear=A.side?{left:d.right+14,foot:0}:{left:0,foot:h-d.top+14};
+ const d=$('dock').getBoundingClientRect(),q=$('title').getBoundingClientRect();A.clear=A.side?{left:d.right+14,right:w-q.left+6,top:0,foot:0}:{left:0,right:0,top:q.bottom+6,foot:h-d.top+14};
  /* Safari on an iPhone leaves room for its bars. Make the canvas as tall as the whole screen, still centered on the page.
     Installed on the home screen there are no bars, so this comes out as 0 */
  A.bleed=IPHONE&&!A.side&&w<560?Math.max(0,Math.round((screen.height-h)/2)):0;art.style.top=-A.bleed+'px';art.style.height=A.bleed?h+2*A.bleed+'px':''}
@@ -44,7 +44,7 @@ export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden
  /* the outline needs room to curve on both sides of the button, or the button right at its end */
  if(bu-h-x<r+f)x=Math.max(0,bu-h+tu<=long?bu-h:bu-h-r-f);if(x+tu-bu-h<r+f)x=bu+h>=tu?bu+h-tu:Math.min(long-tu,bu+h+r+f-tu);x=Math.round(x);
  const X=x+tu,lo=Math.round(bv+b.width/2+18),hi=lo+tv,a=bu-h,c=bu+h,L=a-x<r,R=X-c<r;t.style.left=(side?lo:x)+'px';t.style.top=side?x+'px':'';t.style.bottom=side?'':lo+'px';
- A.dialX=A.dialY=0;A.dialK=1;if(open==='rep'){const across=side?innerWidth:innerHeight,U=Math.min(innerWidth,innerHeight)/2*.82;A.dialK=clamp(((across-hi)/2-24)/U,.25,1);const past=Math.max(0,hi+U*A.dialK+22-across/2);if(side)A.dialX=past;else A.dialY=-past}
+ A.dialX=A.dialY=0;A.dialK=1;if(open==='rep'){const across=side?innerWidth:innerHeight-A.clear.top,U=Math.min(innerWidth,innerHeight)/2*.82;A.dialK=clamp(((across-hi)/2-24)/U,.25,1);const past=Math.max(0,hi+U*A.dialK+22-(side?innerWidth:innerHeight)/2);if(side)A.dialX=past;else A.dialY=-past}
  const p=(u,v)=>side?`${v} ${u}`:`${u} ${innerHeight-v}`,to=(u,v)=>'L'+p(u,v),arc=(q,u,v,w=1)=>`A${q} ${q} 0 0 ${w} ${p(u,v)}`;
  o.firstElementChild.setAttribute('d','M'+p(x+r,hi)+to(X-r,hi)+arc(r,X,hi-r)+(R?to(X,bv):to(X,lo+r)+arc(r,X-r,lo)+to(c+f,lo)+arc(f,c,lo-f,0)+to(c,bv))+arc(h,L?x:a,bv)+(L?to(x,hi-r):to(a,lo-f)+arc(f,a-f,lo,0)+to(x+r,lo)+arc(r,x,lo+r)+to(x,hi-r))+arc(r,x+r,hi)+'Z')}
 /* open a menu, or close it if it is the open one */

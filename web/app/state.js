@@ -24,7 +24,7 @@ export const A={
  all:null,         /* the all-styles view, see overview.js */
  bleed:0,          /* how far the canvas runs past the top and bottom of the page, to sit under Safari's toolbar on a phone */
  side:false,       /* buttons down the left side instead of along the bottom: always the shorter side */
- clear:{left:0,foot:0}, /* the room the buttons take from either edge */
+ clear:{left:0,right:0,top:0,foot:0}, /* the room the buttons and the title take from each edge */
  dialX:0,dialY:0,dialK:1   /* the ring moves and shrinks to stay clear of the open menu */
 };
 

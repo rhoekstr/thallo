@@ -90,7 +90,17 @@ Both apps follow this one rule, and check it again whenever the size changes. Al
 | Line style | A squiggle at the current weight | Menu: thin, medium, bold, filled |
 | Motion | A pinwheel that spins while motion is on | Turns motion on or off. Off eases to a stop and holds that frame |
 | Shuffle | A fanned hand of cards | Changes everything but the drawing. With no drawing, uses a starter shape |
-| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG), iPhone: photo and video. Both end with the awryLabs logo, which opens a small page with the website, the privacy policy and an email address |
+| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG), iPhone: photo and video. |
+
+### The title
+
+- "Thallo" and the *awry***Labs** name sit across from the buttons: along the top of a tall screen, in the top right corner of a wide one. The pattern is the header in Tyche.
+- awryLabs opens a small page with the website, the privacy policy and an email address. A line can start on "Thallo".
+- Both fade with the buttons while someone draws or a piece grows. Neither is ever in a saved picture.
+
+### The splash screen (iPhone and iPad)
+
+Every app from the studio opens with one, laid out like Morass's: the icon, the name, "Draw a line. Watch it bloom.", and "by awryLabs" at the foot. It lasts 2 seconds, a tap skips it, and the last drawing grows in after it. With Reduce Motion it lasts 1 second and nothing moves.
 
 ### Rules for menus
 - A menu opens beside its own button, and **one outline wraps the button and menu together**.
@@ -124,7 +134,7 @@ Size and twist are remembered separately for each style.
 
 ## 5. No words on screen
 
-Nothing on the main screen uses words. Names appear only as labels:
+Apart from the title, nothing on the main screen uses words. Names appear only as labels:
 - **Mouse:** rest on a button for 0.45 s.
 - **Touch:** hold for 0.42 s. A hold shows the name and does **not** press the button. The label stays 0.9 s after the finger lifts.
 - **Keyboard and screen readers:** every control has a proper name, and focus shows the label.
@@ -240,7 +250,7 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - Uploads currently [need Xcode 26 or later](https://developer.apple.com/news/upcoming-requirements/?id=11092022a). Apple says that from [April 2027 they need the iOS 27 SDK](https://developer.apple.com/ios/submit/). Check both pages before submitting.
 - Add `NSPhotoLibraryAddUsageDescription`. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
 - Include a privacy manifest. The privacy label should be "Data Not Collected".
-- Apple wants the privacy policy and a way to make contact [inside the app](https://developer.apple.com/app-store/review/guidelines/) (5.1.1 and 1.5). The awryLabs logo in the Save menu covers both. Robert chose this on December 24, 2026.
+- Apple wants the privacy policy and a way to make contact [inside the app](https://developer.apple.com/app-store/review/guidelines/) (5.1.1 and 1.5). The awryLabs name in the title covers both. Robert chose this on December 24, 2026.
 - The privacy page is at https://awrylabs.com/thallo/privacy/. Change it before the app stores or sends anything new.
 - The listing, the screenshots and a checklist are in `docs/app-store/`.
 

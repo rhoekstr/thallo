@@ -23,7 +23,7 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
 - `.github/workflows/publish.yml`: runs the tests, then publishes `web/` to GitHub Pages. Once Pages is on, **a push to `main` that touches `web/` goes live.**
 - `ios/`: the iPhone app. iOS 27 or later, drawn with Metal.
   - `ThalloEngine/`: the math in Swift, and undo history. No screen calls. Run `swift test --package-path ios/ThalloEngine` after any change here, in `fixtures/` or in `web/shared/`.
-  - `Thallo/`: the app. Open `Thallo.xcodeproj` in Xcode. `Studio` holds the state, `ArtView` the fingers, `ArtRenderer` the drawing, `Camera` the zoom, `Layout` where buttons go, `AllStyles` the nine-tile view, `Saving` photos and video, `About` the page behind the awryLabs logo, `Store` what survives closing. It reads `web/shared/` directly. Set `THALLO_DEMO` to a file of strokes and a look to open a debug build on one still picture.
+  - `Thallo/`: the app. Open `Thallo.xcodeproj` in Xcode. `Studio` holds the state, `ArtView` the fingers, `ArtRenderer` the drawing, `Camera` the zoom, `Layout` where buttons go, `AllStyles` the nine-tile view, `Saving` photos and video, `About` the page behind awryLabs in the title, `SplashView` the opening, `Store` what survives closing. It reads `web/shared/` directly. Set `THALLO_DEMO` to a file of strokes and a look to open a debug build on one still picture.
   - `SpeedTest/`: a throwaway app that times drawing. See its README.
 
 Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`. Offline use is off at `localhost` so edits show up; open http://127.0.0.1:8000 to test it.
@@ -33,7 +33,7 @@ Run the prototype with `python3 -m http.server 8000 --directory prototype`, then
 - Keep it simple: no server, no accounts, no trackers, no outside requests. Ask before adding any dependency.
 - Keep the engine separate from drawing and interface code, with no screen or browser calls inside it.
 - Any change to the math must pass the fixtures in both apps. If a change is meant to alter the output, say so and update the fixtures in the same commit.
-- No words on the main screen. Every control still needs a name for screen readers and hold-to-see labels.
+- No words on the main screen except the title. Every control still needs a name for screen readers and hold-to-see labels.
 - Ask before adding a style, button or option. The set was chosen on purpose.
 - Do not deploy, submit to the App Store, or change web address settings without a clear yes from Robert.
 - Test on a real iPhone before calling anything done. The prototype has only been run in Chrome.

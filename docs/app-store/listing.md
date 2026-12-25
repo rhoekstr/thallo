@@ -49,7 +49,7 @@ KEEP THE ONES YOU LOVE
 Save a picture, or a video that loops without a seam. Both go straight to Photos.
 
 NOTHING IN THE WAY
-There are no words on the drawing screen, just your art and a few quiet buttons. Hold a button to see its name.
+No clutter on the drawing screen, just your art and a few quiet buttons. Hold a button to see its name.
 
 Thallo is free. No ads, no account, no tracking, nothing to buy. It works without a connection, and your drawings are never sent anywhere.
 
@@ -84,7 +84,7 @@ fractal,kaleidoscope,mandala,spiral,symmetry,doodle,sketch,pattern,art,calm,rela
 ## Notes for the reviewer
 
 ```
-Thallo has no account and nothing to unlock. The drawing screen has no words on purpose, so here is how it works:
+Thallo has no account and nothing to unlock. The buttons have no words on purpose, so here is how it works:
 
 1. Draw anywhere with one finger, then lift it.
 2. Wait 2 seconds. The drawing grows to fill the screen, then starts to move.
@@ -92,7 +92,7 @@ Thallo has no account and nothing to unlock. The drawing screen has no words on 
 4. Open the repeat menu (third button) and drag the ring to change the size and twist.
 5. The buttons along the edge are: history, colors, repeat style, see every style, line style, motion, shuffle and save. Hold any button to see its name. VoiceOver reads the names too.
 6. Save asks for permission to add to Photos, then saves a photo or a video there. The app cannot see the photo library.
-7. The privacy policy and our email address are in the Save menu, behind the awryLabs logo (a slanted "a" on a tile).
+7. The privacy policy and our email address are behind the awryLabs name at the top of the screen.
 
 The app makes no network requests and works in airplane mode.
 ```
@@ -109,7 +109,7 @@ Seven for each size, in `screenshots/`, numbered in upload order. They are real 
 
 ## Before submitting
 
-- [x] The privacy policy and an email address are inside the app: Save, then the awryLabs logo. *Try the email link on a real iPhone. The simulator has no Mail app.*
+- [x] The privacy policy and an email address are inside the app: tap awryLabs at the top. *Try the email link on a real iPhone. The simulator has no Mail app.*
 - [x] The privacy page covers the iPhone and iPad app. *Live since December 24, 2026. If the app ever stores or sends anything new, change the page first.*
 - [ ] Test on a real iPhone. See section 12 of the PRD.
 - [ ] Robert: check that the name Thallo is free, create the App Store Connect record, and set up signing.

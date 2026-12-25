@@ -68,25 +68,28 @@ export function toMovingSVG(S,w,h,cam={}){
    art+=`<use href="#k${m}"${x||y?` transform="translate(${f2(x)} ${f2(y)})"`:''}/>`}
   return[defs,line(art)]}
 
- /* copies that hang on each other: each level is one drawing plus links to the next level.
-    colored by copy, an arm keeps one color all the way out. By copy and round, every arm needs its own set of levels */
- const own=S.by==='copy'&&!far,arms=S.by==='both',step=deg(TAU/(S.mode==='edges'?first.edges?.n:S.n));
- const example=list=>{const by=new Map();list[0].forEach((c,i)=>{const key=c.m+(arms?'-'+c.i:'');if(!by.has(key))by.set(key,i)});return(m,b)=>{const i=by.get(m+(arms?'-'+b:''));return i===undefined?null:track(list,i)}};
- const id=(m,b)=>`r${m}${arms?'-'+b:''}`;
+ /* copies that hang on each other. The screen lays down every copy of one level before the next, so each level is drawn on its own:
+    links lead out to it, and the color and line set around them reach the copies at the end */
+ const fine=v=>+v.toFixed(5),angle=r=>fine(r*180/Math.PI); /* a slip here grows with every link */
+ const own=S.by==='copy'&&!far,arms=S.by==='both',step=angle(TAU/(S.mode==='edges'?first.edges?.n:S.n));
+ const inked=(tr,art)=>{const o=ink(tr);return`<g stroke-width="${thick(tr[0].lw)}"${o.now}>${o.then}${art}</g>`};
  function shrink(){
-  const list=times().map(z=>at(z,all).put),find=example(list),n=S.n,k=first.k,last=Math.max(...list[0].map(c=>c.m)),top=Array.from({length:n},(_,i)=>track(list,list[0].findIndex(c=>!c.m&&c.i===i))),lean=deg(turnBy(S)),q=.2+.42*pos(S);
-  const level=(m,b)=>{const tr=find(m,b),copies=[],links=[];for(let i=0;i<n;i++){const around=`rotate(${f2(i*360/n)})`,o=own?(m?{now:'',then:''}:ink(top[i])):arms&&!m?ink(top[i]):ink(tr);
-    copies.push(`<use href="#s" transform="${around}" stroke-width="${thick((m?tr:top[i])[0].lw)}"${o.now}>${o.then}</use>`);
-    if(m<last)links.push(`<g transform="${around}translate(${f3(Math.cos(k.tip)*k.R)} ${f3(Math.sin(k.tip)*k.R)})"${own&&!m?o.now:''}>${own&&!m?o.then:''}<g>${move('rotate',[lean,f2(lean+step)],beat)}<use href="#${id(m+1,m?b:i)}" transform="scale(${f3(q)})"/></g></g>`)}
-   return copies.join('')+links.join('')};
-  let defs=drawing();for(let b=0;b<(arms?n:1);b++)for(let m=last;m>0;m--)defs+=`<g id="${id(m,b)}">${level(m,b)}</g>`;
-  return[defs,line(`<g>${move('rotate',[0,step],beat)}<g transform="scale(${f2(top[0][0].s)})">${level(0,0)}</g></g>`)]}
+  const list=times().map(z=>at(z,all).put),n=S.n,k=first.k,last=Math.max(...list[0].map(c=>c.m)),find=(m,i)=>track(list,list[0].findIndex(c=>c.m===m&&(i===undefined||c.i===i))),lean=angle(turnBy(S)),q=.2+.42*pos(S);
+  const each=f=>Array.from({length:n},(_,i)=>f(i)),around=i=>`rotate(${fine(i*360/n)})`,copy=i=>`<use href="#s" transform="${around(i)}"/>`;
+  const link=(i,out)=>`<g transform="${around(i)}translate(${fine(Math.cos(k.tip)*k.R)} ${fine(Math.sin(k.tip)*k.R)})"><g>${move('rotate',[lean,fine(lean+step)],beat)}<use href="#r${out}" transform="scale(${fine(q)})"/></g></g>`;
+  /* r0 is one rosette, r1 a rosette of those, and so on */
+  let defs=drawing(),art='';for(let d=0;d<last;d++)defs+=`<g id="r${d}">${each(i=>d?link(i,d-1):copy(i)).join('')}</g>`;
+  for(let m=0;m<=last;m++){const part=i=>m?link(i,m-1):copy(i);art+=own||arms?each(i=>inked(find(m,i),part(i))).join(''):inked(find(m),each(part).join(''))}
+  return[defs,line(`<g>${move('rotate',[0,step],beat)}<g transform="scale(${fine(list[0][0].s)})">${art}</g></g>`)]}
  function branches(){
-  const scenes=times().map(z=>at(z,all)),list=scenes.map(s=>s.put),find=example(list),{k}=first,{lv,q,fork}=first.limb,top=list[0].flatMap((c,i)=>c.m?[]:[track(list,i)]);let defs=drawing();
-  for(let b=0;b<(arms?S.n:1);b++)for(let m=lv;m>=0;m--){const tr=find(m,b),o=own?{now:'',then:''}:ink(tr);
-   const forks=m<lv?[-1,1].map(e=>`<g transform="translate(${f3(k.T[0])} ${f3(k.T[1])})"><g>${move('rotate',thin(scenes.map(s=>[deg(e*fork+s.limb.beat(m+1))]),.1).map(r=>r[0]),beat)}<use href="#${id(m+1,b)}" transform="scale(${f3(q)})translate(${f3(-k.B[0])} ${f3(-k.B[1])})"/></g></g>`).join(''):'';
-   defs+=`<g id="${id(m,b)}"><use href="#s" stroke-width="${thick(tr[0].lw)}"${o.now}>${o.then}</use>${forks}</g>`}
-  return[defs,line(`<g>${move('rotate',[0,step],beat)}${top.map(tr=>{const c=tr[0],o=own?ink(tr):{now:'',then:''};return`<use href="#${id(0,c.i)}" transform="rotate(${deg(c.r)})scale(${f2(c.s)})"${o.now}>${o.then}</use>`}).join('')}</g>`)]}
+  const scenes=times().map(z=>at(z,all)),list=scenes.map(s=>s.put),{k}=first,{lv,q,fork}=first.limb,top=list[0].filter(c=>!c.m),find=(m,i)=>track(list,list[0].findIndex(c=>c.m===m&&(i===undefined||c.i===i)));let defs=drawing(),art='';
+  const sway=Array.from({length:lv},(_,m)=>[-1,1].map(e=>move('rotate',thin(scenes.map(s=>[angle(e*fork+s.limb.beat(m+1))]),.1).map(r=>r[0]),beat)));
+  const limb=(m,to)=>m===to?'s':`b${to}-${m}`; /* from level m out to one level */
+  for(let to=0;to<=lv;to++){
+   for(let m=to-1;m>=0;m--)defs+=`<g id="${limb(m,to)}">${sway[m].map(turn=>`<g transform="translate(${fine(k.T[0])} ${fine(k.T[1])})"><g>${turn}<use href="#${limb(m+1,to)}" transform="scale(${fine(q)})translate(${fine(-k.B[0])} ${fine(-k.B[1])})"/></g></g>`).join('')}</g>`;
+   const arm=c=>`<use href="#${limb(0,to)}" transform="rotate(${angle(c.r)})scale(${fine(c.s)})"/>`;
+   art+=own||arms?top.map(c=>inked(find(to,c.i),arm(c))).join(''):inked(find(to),top.map(arm).join(''))}
+  return[defs,line(`<g>${move('rotate',[0,step],beat)}${art}</g>`)]}
 
  function edges(){
   const list=times().map(z=>at(z,all)),{segs,spin}=first.edges,by=new Map(),mid=`${f2(spin.x)} ${f2(spin.y)}`,tints=new Map();
