@@ -9,7 +9,6 @@ import UIKit
     private(set) var hasDrawing = false
     private(set) var menu: Menu?
     private(set) var history = History(isMotionOn: !UIAccessibility.isReduceMotionEnabled)
-    var isMotionOn: Bool { history.isMotionOn }
     /// A line is under the finger, so the buttons step aside.
     private(set) var isDrawing = false
     private(set) var isGrowing = false

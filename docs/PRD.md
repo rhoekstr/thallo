@@ -263,6 +263,12 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - **Corner (default):** bottom left. The clock sits top right, and the system uses the top left.
 - **Touch targets:** the button looks tiny but its touch area is 44 points. Eight buttons fit in a 3 by 3 grid. Longer menus, such as colors, scroll.
 - **Drawing speed is the risk. Apple does not offer Metal on the watch,** so the phone's drawing code will not run there. Choose between SpriteKit and SwiftUI Canvas with a speed test on a real watch before building any interface, as in P1. The slowest styles may need fewer copies. In the simulator, SpriteKit held 53 to 60 frames a second on all fifteen test pieces, while Canvas and Core Graphics fell below 30 on five or more. Those numbers come from a Mac, so the watch has the final say.
+- **Built December 24, 2026 on SpriteKit:** `ios/Thallo/Watch/`, target `ThalloWatch`, watchOS 26 or later. It has run only in the simulator.
+- **Fewer copies:** the busiest styles draw at most half of the iPhone's most copies. That is one number, `detail` in the watch's `Studio.swift`, to set again after the speed test on a real watch.
+- **Menus as built:** the corner button takes the bottom left place of the 3 by 3 grid, and grows while a menu is open. Holding a button shows its name. A choice leaves its menu open, and a tap beside the buttons closes it.
+- **For now:** History has undo, redo, reset and a still picture of each look. See every style shows nine still pictures, and a tap opens one. Save is dimmed. The crown scrolls long menus and does nothing else.
+- **Battery:** nothing redraws while nothing moves, or while the wrist is down.
+- **Not in the iPhone app's package yet,** since the watch app ships after it. When it does, add the target to the iPhone app and take out `WKWatchOnly`.
 
 Not decided: see section 15.
 
@@ -303,7 +309,7 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone. *Done in the simulator December 24, 2026. Still to try on a real iPhone* |
 | P5 | TestFlight, then App Store | Submitted |
 | A1 | Watch: drawing speed test on a real Apple Watch | SpriteKit or Canvas is chosen, with numbers. *Built December 24, 2026: `ios/WatchSpeedTest/`. SpriteKit leads in the simulator. The Apple Watch run is still to do* |
-| A2 | Watch: drawing, growth, motion and the corner menu | Matches section 11b on the smallest and largest current watch |
+| A2 | Watch: drawing, growth, motion and the corner menu | Matches section 11b on the smallest and largest current watch. *Built December 24, 2026, and checked in the simulator at 40, 46 and 49 mm. A real watch is still to do* |
 
 **Only Robert can do these:** the App Store Connect record and signing, the web address settings, checking that the name Thallo is free on the App Store, testing on his iPhone, and choosing the icon.
 
@@ -315,4 +321,4 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 4. ~~What should the icon be?~~ Eight outlined petals, each its own hue, on the dark Slate ground (`web/icons/icon.svg`).
 5. Watch: does it ship with the first iPhone version, or after it? *Planned after.*
 6. Watch: should the crown change size? It is the natural control, but it is a new one.
-7. Watch: what do History, See every style and Save do on so small a screen? Saving could send the drawing to the phone instead of making files on the watch.
+7. Watch: what does Save do? It is dimmed for now. It could send the drawing to the phone instead of making files on the watch. History and See every style have a first version to try, described in 11b.

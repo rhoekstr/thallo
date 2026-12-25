@@ -2,18 +2,6 @@ import CoreGraphics
 import ThalloEngine
 import UIKit
 
-enum Menu: String, Codable, CaseIterable { case history, colors, style, pen, save }
-
-/// Everything that can be pressed.
-enum Control: Hashable {
-    case menu(Menu), everyStyle, motion, shuffle
-    case rainbow(Rainbow), theme(String), mix(Mix), colorBy(ColorBy), ground
-    case style(Style), copies(Int), pen(Pen)
-    case undo, redo, reset, savePhoto, saveMovie
-
-    static let dock: [Control] = [.menu(.history), .menu(.colors), .menu(.style), .everyStyle, .menu(.pen), .motion, .shuffle, .menu(.save)]
-}
-
 /// Where every button goes. Buttons take the shorter side, where round art leaves room: along the bottom of a tall screen, down the left of a wide one.
 /// Sizes match the web app's touch layout.
 struct Layout: Equatable {
@@ -167,9 +155,4 @@ struct Layout: Equatable {
         let U = min(size.width, size.height) / 2 * 0.82, far = isSide ? size.width : size.height, scale = min(1, max(0.25, ((far - clear.top - hi) / 2 - 24) / U)), past = max(0, hi + U * scale + 22 - far / 2)
         return (Tray(frame: frame, buttons: buttons, dividers: dividers, outline: outline, strip: strip?.offsetBy(dx: frame.minX, dy: frame.minY)), (isSide ? Point(past, 0) : Point(0, -past), scale))
     }
-}
-
-extension Style {
-    /// The order the repeat menu shows them in, as on the web.
-    static let menuOrder: [Style] = [.bloom, .kaleido, .shrink, .edges, .disk, .sunflower, .whirl, .dragon, .branches]
 }

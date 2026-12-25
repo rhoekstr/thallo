@@ -4,11 +4,13 @@ import Foundation
 /// It remembers slow results between frames, so keep one, and use it from one thread at a time.
 public final class Engine {
     public let design: Design
+    /// How many tiny copies the busiest styles may draw, as a part of the most. Below 1 is for small screens and slow chips.
+    public let detail: Double
     private var ramp = Ramp()
     var planes: [Int: Plane] = [:]
     var fitted: FittedEdges?
 
-    public init(design: Design) { self.design = design }
+    public init(design: Design, detail: Double = 1) { (self.design, self.detail) = (design, detail) }
 
     /// - Parameters:
     ///   - growth: rounds grown. 0 is only the drawing, and the scene's `rounds` is fully grown.
@@ -18,7 +20,7 @@ public final class Engine {
     ///   - bendsLines: false leaves out the points of curved styles, for drawing code that bends them on the graphics chip.
     public func scene(_ sketch: Sketch, _ look: Look, growth: Double, motion: Double = 0, bolder: Double = 1, zoom: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
         let palette = design.palette(look), list = design.stops(look), pen = (design.pens[look.pen] ?? 3.2) * bolder, fills = look.pen == .fill
-        let run = Run(sketch: sketch, look: look, width: width, height: height, growth: growth, motion: motion, zoom: zoom, bendsLines: bendsLines)
+        let run = Run(sketch: sketch, look: look, width: width, height: height, growth: growth, motion: motion, zoom: zoom, detail: detail, bendsLines: bendsLines)
         let isFar = look.colorBy == .distance
         var paint = Paint(look: look, list: list, ramp: ramp)
         defer { ramp = paint.ramp }
@@ -80,7 +82,7 @@ public final class Engine {
 /// What every style is given.
 struct Run {
     let sketch: Sketch, look: Look
-    let width, height, growth, motion, zoom: Double
+    let width, height, growth, motion, zoom, detail: Double
     let bendsLines: Bool
     var n: Int { look.copies }
     var angle: Double { fullTurn / Double(look.copies) }

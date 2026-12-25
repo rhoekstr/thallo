@@ -60,7 +60,7 @@ extension Engine {
         let (look, P, k, n, A) = (run.look, run.growth, run.sketch, run.n, run.angle)
         let q = 0.2 + 0.42 * look.size, turn = look.turned(run.motion)
         var nodes = 1, levels = 0, total = 1
-        while levels < 6, (total + nodes * n) * n < 8000, pow(q, Double(levels + 1)) > 0.008 { nodes *= n; total += nodes; levels += 1 }
+        while levels < 6, Double((total + nodes * n) * n) < 8000 * run.detail, pow(q, Double(levels + 1)) > 0.008 { nodes *= n; total += nodes; levels += 1 }
         let reach = (0 ... levels).reduce(0) { $0 + pow(q, Double($1)) }, full = min(run.width * 0.47, run.height * 0.44) / (k.radius * reach)
         struct Node { let x, y, scale, rotation: Double; let branch: Int }
         var out: [Placed] = [], row = [Node(x: 0, y: 0, scale: lerp(run.unit, full, ease(P)), rotation: turn, branch: 0)]
@@ -107,7 +107,7 @@ extension Engine {
         let (look, P, z, k, n) = (run.look, run.growth, run.motion, run.sketch, run.n)
         let q = 0.35 + 0.4 * look.size, fork = look.twist * .pi, turn = look.turned(z), moved = turn / run.angle
         var levels = 0
-        while levels < 8, n * (1 << (levels + 2) - 1) < 5000, pow(q, Double(levels + 1)) > 0.012 { levels += 1 }
+        while levels < 8, Double(n * (1 << (levels + 2) - 1)) < 5000 * run.detail, pow(q, Double(levels + 1)) > 0.012 { levels += 1 }
         let full = min(run.width * 0.48, run.height * 0.44) / (k.radius + k.tip.distance(to: k.base) * q / (1 - q) * 0.94)
         func sway(_ m: Int) -> Double { let m = Double(m) * 0.7; return 0.1 * (sin(2 * fullTurn * z / look.period - m) + sin(m)) }
         struct Limb { let at: Point; let scale, rotation: Double; let branch: Int }

@@ -67,7 +67,7 @@ extension Engine {
         guard let (shape, drawn) = motif(k) else { return nil }
         let n = min(run.n, 12), pieces = shape.count - 1, want = 1 + roundUp(run.look.size * 5)
         var rounds = 1, count = n * pieces * pieces
-        while rounds < want, count <= 50000 { rounds += 1; count *= pieces }
+        while rounds < want, Double(count) <= 50000 * run.detail { rounds += 1; count *= pieces }
 
         var fit: FittedEdges
         if let known = fitted, known.sketch === k, known.sides == n, known.rounds == rounds, known.width == w, known.height == h { fit = known } else {
