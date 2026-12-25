@@ -1,0 +1,147 @@
+import SwiftUI
+import ThalloEngine
+
+/// The canvas under everything: it shows the art and turns fingers into lines, taps, pinches and twists.
+struct ArtCanvas: UIViewRepresentable {
+    let studio: Studio
+    func makeUIView(context: Context) -> ArtView { ArtView(studio: studio) }
+    func updateUIView(_ view: ArtView, context: Context) {}
+}
+
+final class ArtView: UIView {
+    override class var layerClass: AnyClass { CAMetalLayer.self }
+    private var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
+    private let studio: Studio, renderer = ArtRenderer()
+    private var link: CADisplayLink?
+    private var smoothing, depth: (any MTLTexture)?
+
+    init(studio: Studio) {
+        self.studio = studio
+        super.init(frame: .zero)
+        isMultipleTouchEnabled = true
+        metalLayer.device = renderer?.device
+        metalLayer.pixelFormat = ArtRenderer.pixelFormat
+        metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        metalLayer.isOpaque = true
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        studio.ask = { [weak link] in link?.isPaused = false }
+        describe()
+    }
+    required init?(coder: NSCoder) { fatalError("Not used from a storyboard") }
+
+    override func willMove(toWindow window: UIWindow?) {
+        super.willMove(toWindow: window)
+        if window == nil { link?.invalidate(); link = nil }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let scale = traitCollection.displayScale, size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
+        guard size.width > 0, size.height > 0 else { return }
+        if metalLayer.drawableSize != size || smoothing == nil {
+            metalLayer.contentsScale = scale
+            metalLayer.drawableSize = size
+            func texture(_ format: MTLPixelFormat) -> (any MTLTexture)? {
+                let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: Int(size.width), height: Int(size.height), mipmapped: false)
+                d.textureType = .type2DMultisample; d.sampleCount = ArtRenderer.samples; d.usage = .renderTarget; d.storageMode = .memoryless
+                return renderer?.device.makeTexture(descriptor: d)
+            }
+            (smoothing, depth) = (texture(ArtRenderer.pixelFormat), texture(ArtRenderer.depthFormat))
+        }
+        studio.resize(bounds.size, safeArea: window?.safeAreaInsets ?? safeAreaInsets)
+        studio.ask()
+    }
+    override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); setNeedsLayout() }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        guard bounds.width > 0, let renderer, let drawable = metalLayer.nextDrawable() else { return }
+        link.isPaused = true // unless this frame, or anything until the next, asks for more
+        let frame = studio.frame(at: link.targetTimestamp)
+        if frame.needsAnother { link.isPaused = false }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = smoothing
+        pass.colorAttachments[0].resolveTexture = drawable.texture
+        pass.colorAttachments[0].storeAction = .multisampleResolve
+        pass.depthAttachment.texture = depth
+        pass.stencilAttachment.texture = depth
+        renderer.draw(frame.scene, frame.sketch, ground: frame.ground, marks: frame.marks, size: SIMD2(bounds.width, bounds.height), pixels: metalLayer.contentsScale, into: pass) { $0.present(drawable) }
+    }
+
+    // MARK: Fingers. One draws, a tap grows it again, two pinch and turn.
+
+    private var fingers: [UITouch] = []
+    private var first: Point?
+    private var pinch: (distance: Double, angle: Double, size: Double, twist: Double)?
+    private var isOnKnob = false, didCloseMenu = false, isLine = false
+
+    private var unit: Double { min(bounds.width, bounds.height) / 2 }
+    /// In points from the middle.
+    private func place(_ touch: UITouch) -> Point { let p = touch.preciseLocation(in: self); return Point(p.x - bounds.midX, p.y - bounds.midY) }
+    private func pair() -> (distance: Double, angle: Double) { let d = place(fingers[1]) - place(fingers[0]); return (d.size, atan2(d.y, d.x)) }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
+            fingers.append(touch)
+            studio.hold()
+            if fingers.count == 2 {
+                if isLine { studio.cancelLine(); isLine = false }
+                first = nil
+                if studio.canTune { let p = pair(), now = studio.tuning; pinch = (p.distance, p.angle, now.size, now.twist) }
+            }
+            guard fingers.count == 1 else { continue }
+            let p = place(touch)
+            if let knob = studio.knob, (p - knob).size < 34 { isOnKnob = true; continue }
+            if studio.menu != nil { studio.closeMenu(); didCloseMenu = true } // a tap elsewhere only closes the menu; a drag closes it and draws
+            first = p
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let pinch {
+            guard fingers.count == 2 else { return }
+            let p = pair()
+            studio.tune(size: pinch.size + log2(max(1, p.distance) / max(1, pinch.distance)) * 0.35, twist: pinch.twist + (p.angle - pinch.angle) / (2 * .pi) * Double(studio.look.copies) / 4)
+            return
+        }
+        guard let touch = fingers.first, touches.contains(touch) else { return }
+        if isOnKnob { studio.dragKnob(to: place(touch)); return }
+        if let first, (place(touch) - first).size > 7 { studio.startLine(first / unit); isLine = true; self.first = nil }
+        if isLine { studio.extendLine((event?.coalescedTouches(for: touch) ?? [touch]).map { place($0) / unit }) }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { lift(touches, isTap: true) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { lift(touches, isTap: false) }
+
+    private func lift(_ touches: Set<UITouch>, isTap: Bool) {
+        for touch in touches {
+            guard let i = fingers.firstIndex(of: touch) else { continue }
+            fingers.remove(at: i)
+            if pinch != nil { if fingers.isEmpty { pinch = nil }; continue }
+            if isLine { studio.endLine() } else if studio.isPausing { if fingers.isEmpty { studio.release() } } else if first != nil, !didCloseMenu, isTap { studio.begin() }
+            first = nil
+            (isLine, isOnKnob, didCloseMenu) = (false, false, false)
+        }
+    }
+
+    // MARK: For VoiceOver
+
+    private func describe() {
+        isAccessibilityElement = true
+        accessibilityLabel = "Draw anywhere. When you lift your finger, your drawing grows into a pattern."
+        accessibilityTraits = [.image, .allowsDirectInteraction]
+        /// What the ring does, for people who cannot drag it.
+        func action(_ name: String, size: Double = 0, twist: Double = 0) -> UIAccessibilityCustomAction {
+            UIAccessibilityCustomAction(name: name) { [studio] _ in
+                guard studio.canTune else { return false }
+                studio.tune(size: studio.tuning.size + size, twist: studio.tuning.twist + twist)
+                return true
+            }
+        }
+        accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: "Grow again") { [studio] _ in guard studio.hasDrawing else { return false }; studio.begin(); return true },
+            action("Larger", size: 0.04), action("Smaller", size: -0.04), action("Twist right", twist: 1 / 36), action("Twist left", twist: -1 / 36),
+        ]
+    }
+}

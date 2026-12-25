@@ -95,7 +95,7 @@ public final class Sketch: Sendable {
 }
 
 /// Ramer-Douglas-Peucker: drops points that sit within tolerance of a straight line.
-func simplify(_ p: ArraySlice<Point>, _ tolerance: Double) -> [Point] {
+public func simplify(_ p: ArraySlice<Point>, _ tolerance: Double) -> [Point] {
     guard p.count > 2, let a = p.first, let b = p.last else { return Array(p) }
     let line = b - a, length = line.length
     var worst = 0.0, at = p.startIndex

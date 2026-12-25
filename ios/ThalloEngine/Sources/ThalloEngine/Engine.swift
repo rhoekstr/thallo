@@ -14,9 +14,10 @@ public final class Engine {
     ///   - growth: rounds grown. 0 is only the drawing, and the scene's `rounds` is fully grown.
     ///   - motion: how far the finished piece has moved. It rises by `roundsPerSecond` once grown.
     ///   - bolder: multiplies the line weight.
-    public func scene(_ sketch: Sketch, _ look: Look, growth: Double, motion: Double = 0, bolder: Double = 1, width: Double, height: Double) -> Scene {
-        let palette = design.palette(look), list = design.stops(look, palette), pen = (design.pens[look.pen] ?? 3.2) * bolder, fills = look.pen == .fill
-        let run = Run(sketch: sketch, look: look, width: width, height: height, growth: growth, motion: motion)
+    ///   - bendsLines: false leaves out the points of curved styles, for drawing code that bends them on the graphics chip.
+    public func scene(_ sketch: Sketch, _ look: Look, growth: Double, motion: Double = 0, bolder: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
+        let palette = design.palette(look), list = design.stops(look), pen = (design.pens[look.pen] ?? 3.2) * bolder, fills = look.pen == .fill
+        let run = Run(sketch: sketch, look: look, width: width, height: height, growth: growth, motion: motion, bendsLines: bendsLines)
         let isFar = look.colorBy == .distance
         var paint = Paint(look: look, list: list, ramp: ramp)
         defer { ramp = paint.ramp }
@@ -24,7 +25,7 @@ public final class Engine {
         func finish(_ content: Scene.Content, rounds: Int, isFilled: Bool = fills) -> Scene {
             let speed = motion / (look.period * Double(max(1, roundUp(4 / look.period))))
             let colors = isFar ? (0 ... 48).map { paint.blend(Double($0) / 48 * (look.rainbow != .off ? 1.15 : 1.5) - speed) } : []
-            return Scene(content: content, rounds: rounds, isFilled: isFilled, palette: palette, gradient: isFar ? .init(colors: colors, reach: run.reach) : nil, unit: run.unit)
+            return Scene(content: content, rounds: rounds, colorBy: look.colorBy, isFilled: isFilled, palette: palette, gradient: isFar ? .init(colors: colors, reach: run.reach) : nil, unit: run.unit)
         }
 
         switch look.style {
@@ -72,6 +73,7 @@ public final class Engine {
 struct Run {
     let sketch: Sketch, look: Look
     let width, height, growth, motion: Double
+    let bendsLines: Bool
     var n: Int { look.copies }
     var angle: Double { fullTurn / Double(look.copies) }
     var unit: Double { min(width, height) / 2 }

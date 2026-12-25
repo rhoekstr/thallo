@@ -5,14 +5,14 @@ public struct Design: Decodable, Sendable {
     public struct Theme: Decodable, Sendable {
         public let name: String
         /// Ground, surface, border, pill, accent, text, strong text.
-        public let dark: [Color]
-        public let light: [Color]?
+        public let dark: [RGB]
+        public let light: [RGB]?
     }
     public struct Names: Decodable, Sendable { public let styles: [Style: String], pens: [Pen: String], mix: [Mix: String], by: [ColorBy: String] }
     /// In milliseconds, apart from the three rates.
     public struct Timing: Decodable, Sendable { public let pause, rest, roundsPerSecond, growth, roundMin, roundMax, firstRoundSlower, replayFaster, hint: Double }
     public struct History: Decodable, Sendable { public let steps, looks: Int }
-    public struct Spectrum: Decodable, Sendable { public let dark, light: [Color] }
+    public struct Spectrum: Decodable, Sendable { public let dark, light: [RGB] }
 
     public let styles: [Style]
     public let copies: [Int]
@@ -39,14 +39,14 @@ public struct Design: Decodable, Sendable {
     }
 
     /// A theme's seven colors on the look's ground. Themes without a light side stay dark.
-    public func palette(_ look: Look) -> [Color] {
+    public func palette(_ look: Look) -> [RGB] {
         guard let theme = themes[look.theme] ?? themes[defaults.theme] else { preconditionFailure("The shared design has no default theme") }
         return look.ground == .light ? theme.light ?? theme.dark : theme.dark
     }
 
     /// The colors the art cycles through.
-    func stops(_ look: Look, _ palette: [Color]) -> [Color] {
-        let isLight = palette[0].brightness > 0.3
+    public func stops(_ look: Look) -> [RGB] {
+        let palette = palette(look), isLight = palette[0].brightness > 0.3
         let bow = look.rainbow == .full ? (isLight ? spectrum.light : spectrum.dark)
             : rainbow.compactMap { themes[$0] }.map { (isLight ? $0.light ?? $0.dark : $0.dark)[4] }
         let hasRainbow = look.rainbow != .off

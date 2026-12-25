@@ -14,7 +14,7 @@ private func sameAngle(_ got: Double, _ want: Double, _ what: String, _ at: Sour
     let d = wrap(got - want, fullTurn)
     #expect(min(d, fullTurn - d) <= 0.0002, "\(what): got \(got), want \(want)", sourceLocation: at)
 }
-private func sameColor(_ got: Color, _ want: Color, _ what: String, _ at: SourceLocation = #_sourceLocation) {
+private func sameColor(_ got: RGB, _ want: RGB, _ what: String, _ at: SourceLocation = #_sourceLocation) {
     let off = [16, 8, 0].map { abs(Int(got.value >> $0 & 255) - Int(want.value >> $0 & 255)) }.max()!
     #expect(off <= 1, "\(what): got \(got), want \(want)", sourceLocation: at)
 }

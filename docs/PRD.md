@@ -250,7 +250,7 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | W4 | Publish at the web address, and add a project page to awrylabs.com | It is live |
 | P1 | Drawing speed test on a real iPhone | Core Graphics or Metal is chosen, with numbers. *Metal chosen from simulator numbers. The iPhone run is still to do* |
 | P2 | Port the engine to Swift | The same fixtures pass in Xcode. *Done December 24, 2026: `ios/ThalloEngine/`* |
-| P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side |
+| P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side. *Done in the simulator December 24, 2026: `ios/Thallo/`. Still to try on a real iPhone* |
 | P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone |
 | P5 | TestFlight, then App Store | Submitted |
 

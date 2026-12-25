@@ -30,7 +30,7 @@ struct Fixtures: Decodable, Sendable {
     }
     struct Item: Decodable, Sendable {
         let i: Int
-        let color: Color
+        let color: RGB
         let x, y, scale, rotation, flip, alpha, lineWidth: Double?
         let first, last: Point?
         let p: [Double]?

@@ -1,10 +1,10 @@
 import Foundation
 
 /// An sRGB color, 8 bits a channel.
-public struct Color: Hashable, Sendable, Codable, CustomStringConvertible {
+public struct RGB: Hashable, Sendable, Codable, CustomStringConvertible {
     /// 0xRRGGBB
     public let value: UInt32
-    public static let white = Color(0xFFFFFF)
+    public static let white = RGB(0xFFFFFF)
 
     public init(_ value: UInt32) { self.value = value }
     public init(from decoder: any Decoder) throws {
@@ -20,7 +20,7 @@ public struct Color: Hashable, Sendable, Codable, CustomStringConvertible {
     public var blue: Double { Double(value & 255) / 255 }
 
     /// How bright it looks, from 0 to 1.
-    var brightness: Double { let c = linear; return 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
+    public var brightness: Double { let c = linear; return 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
 
     private var linear: SIMD3<Double> {
         func part(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
@@ -40,15 +40,15 @@ public struct Color: Hashable, Sendable, Codable, CustomStringConvertible {
         }
         value = part(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s) << 16 | part(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s) << 8 | part(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
     }
-    func mixed(with other: Color, _ t: Double) -> Color { let a = lab, b = other.lab; return Color(lab: a + (b - a) * t) }
+    func mixed(with other: RGB, _ t: Double) -> RGB { let a = lab, b = other.lab; return RGB(lab: a + (b - a) * t) }
 }
 
 /// Blends along a cyclic list of colors, in steps of 1/64, remembering each one.
 struct Ramp {
-    private struct Key: Hashable { let from, to: Color; let step: Int }
-    private var known: [Key: Color] = [:]
+    private struct Key: Hashable { let from, to: RGB; let step: Int }
+    private var known: [Key: RGB] = [:]
 
-    mutating func color(_ list: [Color], _ t: Double) -> Color {
+    mutating func color(_ list: [RGB], _ t: Double) -> RGB {
         guard list.count > 1 else { return list[0] }
         let step = roundUp(wrap(t, 1) * Double(list.count) * 64), i = step / 64 % list.count, part = step % 64
         guard part > 0 else { return list[i] }

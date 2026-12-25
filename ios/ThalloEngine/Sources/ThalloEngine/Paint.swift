@@ -2,21 +2,21 @@ import Foundation
 
 /// Picks colors. In styles that turn, a copy takes the color of the place it passes through and not one of its own, so loops stay short.
 struct Paint {
-    let look: Look, list: [Color]
+    let look: Look, list: [RGB]
     var ramp: Ramp
     private var isTwo: Bool { look.mix == .two }
     private var length: Double { Double(list.count) }
 
-    init(look: Look, list: [Color], ramp: Ramp) { (self.look, self.list, self.ramp) = (look, list, ramp) }
+    init(look: Look, list: [RGB], ramp: Ramp) { (self.look, self.list, self.ramp) = (look, list, ramp) }
 
-    mutating func blend(_ t: Double) -> Color { ramp.color(list, t) }
-    private mutating func step(_ v: Int) -> Color { isTwo ? list[wrap(v, 2)] : blend(Double(v) / length) }
+    mutating func blend(_ t: Double) -> RGB { ramp.color(list, t) }
+    private mutating func step(_ v: Int) -> RGB { isTwo ? list[wrap(v, 2)] : blend(Double(v) / length) }
     private func cycles(_ n: Int) -> Double { Double(max(1, roundUp(Double(n) / length))) }
     /// The color of place j of n.
-    private mutating func place(_ j: Int, _ n: Int) -> Color { isTwo ? step(j) : blend(Double(j) / Double(n) * cycles(n)) }
+    private mutating func place(_ j: Int, _ n: Int) -> RGB { isTwo ? step(j) : blend(Double(j) / Double(n) * cycles(n)) }
 
     /// Between two places, for something that has moved part of the way from i to the next.
-    private mutating func through(_ i: Int, _ n: Int, _ moved: Double, _ at: (inout Paint, Int) -> Color) -> Color {
+    private mutating func through(_ i: Int, _ n: Int, _ moved: Double, _ at: (inout Paint, Int) -> RGB) -> RGB {
         let v = wrap(Double(i) + moved, Double(n)), low = Int(v) % n, part = v - v.rounded(.down), first = at(&self, low)
         guard part != 0 else { return first }
         return ramp.color([first, at(&self, (low + 1) % n)], part / 2)
@@ -24,7 +24,7 @@ struct Paint {
 
     /// Color by copy and round: the hues go once around the copies, and turn a step with every round.
     /// isMirrored copies sit between two others. twist is the turn each round makes.
-    private mutating func spiral(_ i: Int, _ n: Int, _ moved: Double, round: Double, twist: Double = 0, isMirrored: Bool = false) -> Color {
+    private mutating func spiral(_ i: Int, _ n: Int, _ moved: Double, round: Double, twist: Double = 0, isMirrored: Bool = false) -> RGB {
         guard isTwo else { return blend(cycles(n) * (Double(i) + moved + (isMirrored ? 0.5 : 0) + round * twist) / Double(n) - round / length) }
         return through(i, n, moved) { paint, j in
             let low = Int(round.rounded(.down)), part = round - round.rounded(.down), first = paint.step(low + j + (isMirrored ? 1 : 0))
@@ -32,7 +32,7 @@ struct Paint {
         }
     }
 
-    mutating func copy(_ c: Placed, unit: Double) -> Color {
+    mutating func copy(_ c: Placed, unit: Double) -> RGB {
         let isKaleido = look.style == .kaleido, moved = isKaleido ? c.flip * c.moved : c.moved
         switch look.colorBy {
         case .both:
@@ -47,7 +47,7 @@ struct Paint {
         }
     }
 
-    mutating func curve(_ c: Scene.Curves.Curve) -> Color {
+    mutating func curve(_ c: Scene.Curves.Curve) -> RGB {
         let pairs = Double(max(1, look.copies / 2))
         switch look.colorBy {
         case .both: return c.around.map { blend($0 * (isTwo ? pairs : cycles(look.copies)) - c.round / length) } ?? spiral(c.index, c.count, 0, round: c.round)
@@ -56,7 +56,7 @@ struct Paint {
         }
     }
 
-    mutating func edge(side: Int, part: Int, of sides: Int, moved: Double) -> Color {
+    mutating func edge(side: Int, part: Int, of sides: Int, moved: Double) -> RGB {
         switch look.colorBy {
         case .both: spiral(side, sides, moved, round: Double(part))
         case .copy: through(side, sides, moved) { $0.isTwo ? $0.step($1) : $0.blend(Double($1) / Double(sides)) }
