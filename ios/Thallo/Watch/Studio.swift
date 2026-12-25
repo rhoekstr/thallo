@@ -1,8 +1,9 @@
+import Accessibility
 import Foundation
 import ThalloEngine
 import WatchKit
 
-/// Everything the watch app is doing right now. It keeps the iPhone app's timing and rules, without its camera, ring and saving.
+/// Everything the watch app is doing right now. It keeps the iPhone app's timing and rules, without its ring. The crown is its camera, and Save sends to the iPhone.
 /// The interface watches the first group. The rest changes every frame, so nothing watches it.
 @Observable final class Studio: Choices {
     /// What covers the art.
@@ -19,6 +20,12 @@ import WatchKit
     private(set) var hasMarks = false
     /// Something is changing, so the screen keeps drawing. Otherwise it rests, to save the battery.
     private(set) var isRunning = true
+    /// How far the crown has turned: each 1 is twice as close.
+    private(set) var crown = 0.0
+    private(set) var isSending = false
+    /// How the last drawing sent to the iPhone went.
+    private(set) var verdict: Verdict?
+    struct Verdict: Equatable { let isGood: Bool, words: String; let id = UUID() }
 
     var menu: Menu? { if case .menu(let menu) = place { menu } else { nil } }
     var isSeeingAll: Bool { place == .everyStyle }
@@ -43,15 +50,20 @@ import WatchKit
     /// How far the finished piece has moved, and its speed, easing in and out.
     @ObservationIgnored private var motion = 0.0
     @ObservationIgnored private var speed = 0.0
+    /// How close the camera is. It eases to where the crown is.
+    @ObservationIgnored private(set) var zoom = 1.0
     @ObservationIgnored private var lastFrame = 0.0
     /// Frames in a row that had nothing new to show.
     @ObservationIgnored private var idle = 0
     @ObservationIgnored private var store: Store?
+    @ObservationIgnored private var sender: Sender?
     /// For checks: stay at one moment.
     @ObservationIgnored private var isHeld = false
 
     /// Busy styles draw this part of the iPhone's most copies. Raise or lower it once the speed test has run on a real watch.
     static let detail = 0.5
+    /// How close the crown comes. Closer than this, one copy covers the small screen.
+    static let closest = 4.0
     private var isStill: Bool { WKAccessibilityIsReduceMotionEnabled() }
     var now: Double { ProcessInfo.processInfo.systemUptime }
     var isPausing: Bool { liftedAt != nil }
@@ -69,6 +81,7 @@ import WatchKit
         if loadDemo() { return }
         #endif
         store = Store()
+        sender = Sender()
         if let known = store?.load(), known.isSound(design) { history = known; show() } else { note() }
         remark()
     }
@@ -81,6 +94,8 @@ import WatchKit
         let isOnlySketch: Bool
         /// Nothing about the shape will change until a new drawing or look.
         let isGrown: Bool
+        /// How far up or down the middle has moved, in points, to keep something in sight up close.
+        let shift: Double
     }
 
     /// nil when nothing is drawn.
@@ -98,20 +113,24 @@ import WatchKit
             speed += min(step * 0.7, max(-step * 1.4, goal - speed))
             motion += step * timing.roundsPerSecond * speed
         }
-        let isBusy = pace != nil || liftedAt != nil || line != nil || (isCalm && (history.isMotionOn || speed > 0))
+        let goal = pow(2, crown), isZooming = zoom != goal
+        if isZooming { zoom = isStill || abs(goal / zoom - 1) < 0.002 ? goal : zoom * pow(goal / zoom, 1 - exp(-12 * step)) }
+        let isBusy = isZooming || pace != nil || liftedAt != nil || line != nil || (isCalm && (history.isMotionOn || speed > 0))
         idle = isBusy ? 0 : idle + 1
         if idle == 4 { Task { if idle >= 4 { isRunning = false } } } // a few frames late, so the last change is surely on screen
         guard let sketch, let scene = makeScene() else { return nil }
         rounds = Double(scene.rounds)
-        return Frame(scene: scene, sketch: sketch, isOnlySketch: growth == 0 && motion == 0, isGrown: growth >= rounds)
+        return Frame(scene: scene, sketch: sketch, isOnlySketch: growth == 0 && motion == 0, isGrown: growth >= rounds, shift: shift(scene))
     }
 
     /// Asks the screen for another frame.
     private func ask() { idle = 0; if !isRunning { isRunning = true } }
     private func makeScene() -> Scene? {
         guard let sketch, size.width > 0 else { return nil }
-        return engine.scene(sketch, look, growth: growth, motion: motion, width: size.width, height: size.height, bendsLines: false)
+        return engine.scene(sketch, look, growth: growth, motion: motion, zoom: closeness, width: size.width, height: size.height, bendsLines: false)
     }
+    /// The smallest copies in the two bent styles are at the rim, out of sight up close.
+    private var closeness: Double { look.style == .disk || look.style == .whirl ? 1 : zoom }
     private func measure() { if let scene = makeScene() { rounds = Double(scene.rounds) } }
     private func stopGrowing() { pace = nil; if isGrowing { isGrowing = false } }
     private func startOver() { growth = 0; motion = 0; speed = 0 }
@@ -127,6 +146,7 @@ import WatchKit
         if history.isDrawing { history.joinLines(); store?.save(history) }
         liftedAt = nil
         startOver()
+        goHome()
         measure()
         if isStill { growth = rounds; restedAt = now; stopGrowing() } else {
             let t = design.timing
@@ -170,6 +190,7 @@ import WatchKit
             note()
             history.startDrawing()
             strokes = []
+            goHome(atOnce: true)
         }
         stopGrowing()
         startOver()
@@ -199,6 +220,50 @@ import WatchKit
         ask()
     }
 
+    // MARK: The camera
+
+    private var canZoom: Bool { !strokes.isEmpty && liftedAt == nil && line == nil }
+    /// How far the crown can turn.
+    var farthestTurn: Double { log2(Self.closest) }
+    /// Comes closer to the middle, or goes back.
+    func turnCrown(to place: Double) {
+        guard canZoom, place != crown else { return }
+        if idle > 0 { lastFrame = now }
+        crown = min(farthestTurn, max(0, place))
+        ask()
+    }
+    /// Every style has its detail in the middle but edge of edges, which is hollow. There the camera heads for the rim at the top.
+    private func shift(_ scene: Scene) -> Double {
+        guard zoom > 1, case .edges(let edges) = scene.content, !edges.segments.isEmpty else { return 0 }
+        let rim = edges.segments.reduce(0) { $0 + hypot($1.from.x - edges.center.x, $1.from.y - edges.center.y) } / Double(edges.segments.count)
+        let room = size.height / 2 * (zoom - 1)
+        return min(room, max(-room, (rim - edges.center.y) * zoom * min(1, log2(zoom))))
+    }
+    /// Back to the whole piece, gently or at once.
+    private func goHome(atOnce: Bool = false) {
+        if crown != 0 { crown = 0 }
+        if atOnce { zoom = 1 }
+    }
+
+    // MARK: Sending
+
+    private func send() {
+        guard let sender, hasDrawing, !isSending else { return }
+        isSending = true
+        Task {
+            let (isGood, words) = switch await sender.send(Parcel(strokes: strokes, look: look)) {
+            case .arrived: (true, "Sent to your iPhone")
+            case .waiting: (true, "It arrives when your iPhone is near")
+            case .noApp: (false, "Get Thallo on your iPhone first")
+            case .failed: (false, "That could not be sent")
+            }
+            isSending = false
+            verdict = Verdict(isGood: isGood, words: words)
+            WKInterfaceDevice.current().play(isGood ? .success : .failure)
+            AccessibilityNotification.Announcement(words).post()
+        }
+    }
+
     // MARK: Controls
 
     /// The corner button opens the base menu, goes back a step, or closes it.
@@ -218,6 +283,7 @@ import WatchKit
 
     func press(_ control: Control) {
         switch control {
+        case .menu(.save): send()
         case .menu(let menu): place = .menu(menu); if menu == .history { note() }
         case .everyStyle: if hasDrawing { place = .everyStyle }
         case .motion:
@@ -242,7 +308,7 @@ import WatchKit
         case .undo: step(-1)
         case .redo: step(1)
         case .reset: history.isMotionOn = true; regrow { $0 = design.defaults }; store?.save(history)
-        case .savePhoto, .saveMovie: break // not decided yet: see section 15 of the PRD
+        case .savePhoto, .saveMovie: break // the iPhone's
         }
     }
 
@@ -250,6 +316,7 @@ import WatchKit
     func open(_ style: Style) {
         close()
         guard style != look.style else { return }
+        goHome()
         restyle { $0.style = style }
         restedAt = -.infinity
     }
@@ -261,9 +328,11 @@ import WatchKit
 
     private func step(_ d: Int) {
         note()
+        let old = (strokes, look.style)
         guard history.move(by: d) != nil else { return }
         stopGrowing()
         show()
+        if old != (strokes, look.style) { goHome() }
         if history.isDrawing { startOver(); liftedAt = now } else { liftedAt = nil; settle() }
         remark()
         store?.save(history)
@@ -275,7 +344,7 @@ import WatchKit
         remeasure()
     }
     /// Goes back to a look tried earlier on this drawing.
-    func pick(_ look: Look) { restyle { $0 = look } }
+    func pick(_ look: Look) { if look.style != self.look.style { goHome() }; restyle { $0 = look } }
 
     // MARK: Quiet marks
 
@@ -297,7 +366,7 @@ import WatchKit
 #if DEBUG
 extension Studio {
     /// For checks: THALLO_DEMO holds a drawing, a look, what is open, and a moment to hold still at.
-    private struct Demo: Decodable { var strokes: [[Point]]?; var starter: Int?; let look: Look; var open: String?; var growth, motion: Double?; var isMoving: Bool?; var looks: [Look]? }
+    private struct Demo: Decodable { var strokes: [[Point]]?; var starter: Int?; let look: Look; var open: String?; var growth, motion: Double?; var zoom: Double?; var isMoving: Bool?; var looks: [Look]? }
 
     private func loadDemo() -> Bool {
         guard let text = ProcessInfo.processInfo.environment["THALLO_DEMO"], let demo = try? JSONDecoder().decode(Demo.self, from: Data(text.utf8)) else { return false }
@@ -307,6 +376,8 @@ extension Studio {
         hasDrawing = !strokes.isEmpty
         isHeld = demo.growth != nil
         (growth, motion) = (demo.growth ?? 0, demo.motion ?? 0)
+        zoom = demo.zoom ?? 1
+        crown = log2(zoom)
         switch demo.open { case "base": place = .base; case "everyStyle": place = .everyStyle; case let name?: place = Menu(rawValue: name).map { .menu($0) } ?? .art; case nil: break }
         remark()
         return true

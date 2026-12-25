@@ -57,6 +57,9 @@ import UIKit
     /// A step waiting for a drag to end.
     @ObservationIgnored private var waiting: Task<Void, Never>?
     @ObservationIgnored private var thumbnails: [Thumbnail: UIImage] = [:]
+    @ObservationIgnored private var receiver: Receiver?
+    /// Drawings from the watch that have opened.
+    @ObservationIgnored private var arrived: Set<UUID> = []
     /// For checks: stay at one moment.
     @ObservationIgnored private var isHeld = false
     @ObservationIgnored private let tap = UIImpactFeedbackGenerator(style: .light)
@@ -88,6 +91,7 @@ import UIKit
         #endif
         store = Store()
         if let known = store?.load(), known.isSound(design) { history = known; show() } else { note() }
+        receiver = Receiver { [weak self] in await self?.open($0) ?? false }
     }
     /// The splash screen is done, so the drawing grows in.
     func open() { begin(faster: 1.6, isQuiet: true) }
@@ -347,6 +351,26 @@ import UIKit
         guard history.steps.indices.contains(history.at) else { return }
         (strokes, look) = (history.strokes, history.steps[history.at].look)
         remeasure()
+    }
+
+    /// Opens a drawing from the watch as a step of its own, so undo goes back to what was here. It waits for a drawing under way.
+    /// - Returns: whether the drawing was good.
+    private func open(_ parcel: Parcel) async -> Bool {
+        guard parcel.isSound(design) else { return false }
+        guard !arrived.contains(parcel.id) else { return true }
+        while line != nil || liftedAt != nil || pace != nil, UIApplication.shared.applicationState == .active { try? await Task.sleep(for: .milliseconds(200)) }
+        guard arrived.insert(parcel.id).inserted else { return true }
+        note()
+        if history.isDrawing { history.joinLines() }
+        leaveAll()
+        closeMenu()
+        stopGrowing()
+        goHome(atOnce: true)
+        (strokes, look, before) = (parcel.strokes, parcel.look, nil)
+        remeasure()
+        begin()
+        UIAccessibility.post(notification: .announcement, argument: "A drawing from your watch")
+        return true
     }
 
     /// Goes back to a look tried earlier on this drawing.

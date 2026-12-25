@@ -266,9 +266,12 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - **Built December 24, 2026 on SpriteKit:** `ios/Thallo/Watch/`, target `ThalloWatch`, watchOS 26 or later. It has run only in the simulator.
 - **Fewer copies:** the busiest styles draw at most half of the iPhone's most copies. That is one number, `detail` in the watch's `Studio.swift`, to set again after the speed test on a real watch.
 - **Menus as built:** the corner button takes the bottom left place of the 3 by 3 grid, and grows while a menu is open. Holding a button shows its name. A choice leaves its menu open, and a tap beside the buttons closes it.
-- **For now:** History has undo, redo, reset and a still picture of each look. See every style shows nine still pictures, and a tap opens one. Save is dimmed. The crown scrolls long menus and does nothing else.
+- **For now:** History has undo, redo, reset and a still picture of each look. See every style shows nine still pictures, and a tap opens one.
+- **Crown:** it zooms, up to 4 times, toward the middle, since one finger draws and cannot also move the picture. Edge of edges is hollow, so there it heads for the rim at the top. A new drawing or a tap goes back to the whole piece. In a menu the crown scrolls. Robert chose this on December 25, 2026.
+- **Save sends the drawing and its look to the iPhone.** It opens there as a step of its own, so undo goes back, and from there it can be saved as a photo or video. If the iPhone is out of reach, the watch keeps it and sends it later. It goes from the watch to the iPhone with Apple's Watch Connectivity, and nowhere else. Robert chose this on December 25, 2026.
+- **Sending is not tested end to end.** The simulators cannot tell the watch that the iPhone app is installed, so Apple's part of the trip needs a real iPhone and watch. Both ends were tested by handing the watch's message to the iPhone app as a file.
 - **Battery:** nothing redraws while nothing moves, or while the wrist is down.
-- **Not in the iPhone app's package yet,** since the watch app ships after it. When it does, add the target to the iPhone app and take out `WKWatchOnly`.
+- **The watch app is now inside the iPhone app,** since Apple only lets the two talk that way. To ship the iPhone app first, take `ThalloWatch.app` out of the Thallo target's "Embed Watch Content" step before uploading.
 
 Not decided: see section 15.
 
@@ -319,6 +322,6 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 2. Is `thallo.awrylabs.com` the right address?
 3. ~~Should the code be public, like Kindling and WOPR, or private, like Morass?~~ Private.
 4. ~~What should the icon be?~~ Eight outlined petals, each its own hue, on the dark Slate ground (`web/icons/icon.svg`).
-5. Watch: does it ship with the first iPhone version, or after it? *Planned after.*
-6. Watch: should the crown change size? It is the natural control, but it is a new one.
-7. Watch: what does Save do? It is dimmed for now. It could send the drawing to the phone instead of making files on the watch. History and See every style have a first version to try, described in 11b.
+5. Watch: does it ship with the first iPhone version, or after it? *Planned after, but it is now inside the iPhone app. See 11b.*
+6. ~~Watch: what does the crown do?~~ It zooms.
+7. Watch: Save sends to the iPhone. History and See every style have a first version to try, described in 11b.

@@ -25,7 +25,7 @@ struct WatchView: View {
                 if studio.hasMarks, !isDimmed { MarksView(studio: studio, ink: SwiftUI.Color(palette[6] == palette[4] ? palette[5] : palette[6])) }
                 if studio.place == .art { Touches(studio: studio) }
                 if studio.place != .art {
-                    MenuScreen(studio: studio, grid: grid, ink: ink, ground: ground, say: say).transition(.opacity)
+                    MenuScreen(studio: studio, grid: grid, ink: ink, ground: ground, say: { say($0) }).transition(.opacity)
                 }
                 CornerButton(place: studio.place, grid: grid, ink: ink, ground: ground) { label = nil; studio.turnCorner() }
                     .opacity(studio.isDrawing ? 0.12 : studio.isGrowing && studio.place == .art ? 0.3 : 1)
@@ -35,6 +35,7 @@ struct WatchView: View {
                 if let label { LabelBubble(text: label, ink: ink, ground: ground).frame(width: screen.size.width).offset(y: grid.top - 6) }
             }
             .animation(isStill ? nil : .easeOut(duration: 0.18), value: studio.place)
+            .onChange(of: studio.verdict) { _, verdict in if let verdict, studio.place != .art { say(verdict.words, for: 2.6) } }
             .onChange(of: screen.size, initial: true) { _, size in studio.resize(size) }
         }
         .background(ground)
@@ -42,20 +43,21 @@ struct WatchView: View {
     }
 
     /// Shows a name for a moment.
-    private func say(_ name: String) {
+    private func say(_ name: String, for seconds: Double = 1.3) {
         label = name
         hiding?.cancel()
-        hiding = Task { try? await Task.sleep(for: .milliseconds(1300)); if !Task.isCancelled { label = nil } }
+        hiding = Task { try? await Task.sleep(for: .seconds(seconds)); if !Task.isCancelled { label = nil } }
     }
 }
 
-/// A finger draws, and a tap grows it again.
+/// A finger draws, a tap grows it again, and the crown comes closer.
 private struct Touches: View {
     let studio: Studio
     /// Where the finger came down, until it starts a line.
     @State private var first: Point?
     @State private var isLine = false
     @GestureState private var isDown = false
+    @FocusState private var hasCrown: Bool
 
     var body: some View {
         GeometryReader { screen in
@@ -67,10 +69,17 @@ private struct Touches: View {
                     .onEnded { _ in lift(isTap: true) })
                 .onChange(of: isDown) { if !isDown, first != nil || isLine { lift(isTap: false) } } // the system took the finger away
         }
+        .focusable()
+        .focused($hasCrown)
+        .focusEffectDisabled()
+        .digitalCrownRotation(Binding { studio.crown } set: { studio.turnCrown(to: $0) }, from: 0, through: studio.farthestTurn, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
+        .onAppear { hasCrown = true }
         .accessibilityElement()
         .accessibilityLabel("Draw anywhere. When you lift your finger, your drawing grows into a pattern.")
         .accessibilityAddTraits(.isImage)
         .accessibilityAction(named: "Grow again") { studio.begin() }
+        .accessibilityAction(named: "Zoom in") { studio.turnCrown(to: studio.crown + 0.6) }
+        .accessibilityAction(named: "Zoom out") { studio.turnCrown(to: studio.crown - 0.6) }
     }
 
     private func move(from start: Point, to p: Point) {

@@ -28,7 +28,7 @@ final class ArtPainter {
     /// Edge of edges: what fills, and its lines in short pieces of one color each, since long paths that cross themselves are slow.
     private let figure = SKNode(), inside = SKShapeNode()
     private var pieces: [(node: SKShapeNode, side: Int, part: Int)] = []
-    private struct Figure: Equatable { let sketch: ObjectIdentifier, copies: Int, size, width, height: Double }
+    private struct Figure: Equatable { let sketch: ObjectIdentifier, copies: Int, size, width, height, level: Double }
     /// The finished figure on screen, which only turns.
     private var settled: Figure?
 
@@ -59,7 +59,6 @@ final class ArtPainter {
         glow = SKShader(source: "void main() { gl_FragColor = vec4(texture2D(u_gradient, vec2(length(gl_FragCoord.xy - u_middle) / u_reach, 0.5)).rgb, 1.0) * v_color_mix.a; }", uniforms: [middle, reach, gradient])
         scene.scaleMode = .resizeFill
         scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-        art.yScale = -1 // the engine's y runs down
         scene.addChild(art)
         figure.addChild(inside)
         for node in [figure, body, outline] { node.isHidden = true; art.addChild(node) }
@@ -79,13 +78,16 @@ final class ArtPainter {
         defer { for s in sprites[used...] where !s.isHidden { s.isHidden = true } }
         guard let frame = studio.frame() else { return }
 
+        let zoom = studio.zoom
+        art.xScale = zoom; art.yScale = -zoom // the engine's y runs down
+        art.position = CGPoint(x: 0, y: -frame.shift)
         let scene = frame.scene, isFar = scene.gradient != nil, size = studio.size
         ground.vectorFloat3Value = SIMD3(Float(paper.red), Float(paper.green), Float(paper.blue))
         fill.floatValue = scene.isFilled ? 1 : 0; far.floatValue = isFar ? 1 : 0
         if let made = scene.gradient {
             gradient.textureValue = SKTexture(data: Data(made.colors.flatMap { [UInt8($0.value >> 16 & 255), UInt8($0.value >> 8 & 255), UInt8($0.value & 255), 255] }), size: CGSize(width: made.colors.count, height: 1))
-            middle.vectorFloat2Value = SIMD2(Float(size.width * pixels / 2), Float(size.height * pixels / 2))
-            reach.floatValue = Float(made.reach * pixels)
+            middle.vectorFloat2Value = SIMD2(Float(size.width * pixels / 2), Float((size.height / 2 + frame.shift) * pixels))
+            reach.floatValue = Float(made.reach * pixels * studio.zoom)
         }
         if frame.isOnlySketch { showSketch(frame) } else {
             switch scene.content {
@@ -99,8 +101,10 @@ final class ArtPainter {
     // MARK: Sprites
 
     private func show(_ copies: [ThalloEngine.Scene.Copy], _ frame: Studio.Frame) {
-        let field = field(frame.sketch)
+        let field = field(frame.sketch), w = studio.size.width / 2 / studio.zoom, h = studio.size.height / 2 / studio.zoom
         for copy in copies {
+            let reach = frame.sketch.radius * copy.scale
+            if abs(copy.x) > w + reach || abs(copy.y) > h + reach { continue } // out of sight up close
             let s = sprite(field)
             if s.warpGeometry != nil { s.warpGeometry = nil }
             s.position = CGPoint(x: copy.x, y: copy.y); s.zRotation = copy.rotation; s.xScale = copy.scale * copy.flip; s.yScale = copy.scale
@@ -109,12 +113,16 @@ final class ArtPainter {
     }
 
     private func show(_ curves: ThalloEngine.Scene.Curves, _ frame: Studio.Frame) {
-        let field = field(frame.sketch), space = curves.space, middle = frame.sketch.middle, half = frame.sketch.half, cuts = Self.cuts
+        let field = field(frame.sketch), space = curves.space, middle = frame.sketch.middle, half = frame.sketch.half, cuts = Self.cuts, zoom = studio.zoom, seen = hypot(studio.size.width, studio.size.height) / 2 / zoom
         let spots = (0 ... cuts).flatMap { y in (0 ... cuts).map { Point(Double($0), Double(y)) / Double(cuts) } }, from = spots.map { SIMD2<Float>($0) }
         for curve in curves.curves {
+            if zoom > 1 {
+                let at = space.place(middle, curve.bend)
+                if hypot(at.x, at.y) > seen + curve.scale * half * 2.2 { continue } // out of sight up close
+            }
             let s = sprite(field)
             paint(s, curve.color, curve.alpha, curve.lineWidth)
-            if curve.scale * half > Self.bendsFrom {
+            if curve.scale * half * zoom > Self.bendsFrom {
                 s.position = .zero; s.zRotation = 0; s.setScale(1)
                 s.warpGeometry = SKWarpGeometryGrid(columns: cuts, rows: cuts, sourcePositions: from, destinationPositions: spots.map { SIMD2<Float>((space.place(field.corner + $0 * field.side, curve.bend) - field.corner) / field.side) })
             } else {
@@ -158,7 +166,7 @@ final class ArtPainter {
 
     /// Few different values, kept, so frames make no new ones.
     private func width(_ points: Double) -> SKAttributeValue {
-        let key = Int((points * pixels * 16).rounded())
+        let key = Int((points * pixels * studio.zoom * 16).rounded())
         if let known = widths[key] { return known }
         let made = SKAttributeValue(float: Float(key) / 16)
         widths[key] = made
@@ -193,19 +201,21 @@ final class ArtPainter {
 
     private func show(_ edges: ThalloEngine.Scene.Edges, _ frame: Studio.Frame) {
         let scene = frame.scene, look = studio.look, glow = scene.gradient != nil ? glow : nil
-        let key = Figure(sketch: ObjectIdentifier(frame.sketch), copies: look.copies, size: look.size, width: studio.size.width, height: studio.size.height)
+        let level = pow(2, log2(studio.zoom).rounded()) // SpriteKit blurs a line's edge as it scales it, so up close the figure is built larger
+        let key = Figure(sketch: ObjectIdentifier(frame.sketch), copies: look.copies, size: look.size, width: studio.size.width, height: studio.size.height, level: level)
         if !frame.isGrown || settled != key {
-            build(edges.segments)
+            build(edges.segments, level)
             settled = frame.isGrown ? key : nil
         }
         figure.isHidden = false
+        figure.setScale(1 / level)
         figure.alpha = 1 - edges.sketchAlpha
         figure.zRotation = edges.turn
         let c = edges.center, turn = edges.turn
         figure.position = CGPoint(x: c.x - cos(turn) * c.x + sin(turn) * c.y, y: c.y - sin(turn) * c.x - cos(turn) * c.y)
         for piece in pieces where !piece.node.isHidden {
             piece.node.strokeColor = color(edges.colors[piece.side][piece.part]); piece.node.strokeShader = glow
-            piece.node.lineWidth = edges.lineWidth
+            piece.node.lineWidth = edges.lineWidth * level
         }
         inside.isHidden = !scene.isFilled
         if scene.isFilled { inside.fillColor = glow == nil ? color(scene.palette[3]) : SKColor(white: 1, alpha: 0.3); inside.fillShader = glow }
@@ -215,16 +225,17 @@ final class ArtPainter {
         outline.alpha = edges.sketchAlpha; outline.isHidden = false
     }
 
-    private func build(_ segments: [ThalloEngine.Scene.Edges.Segment]) {
+    private func build(_ segments: [ThalloEngine.Scene.Edges.Segment], _ level: Double) {
+        var larger = CGAffineTransform(scaleX: level, y: level)
         var count = 0
         for group in EdgePath.grouped(segments, longest: Self.longest) {
             if count == pieces.count { let node = SKShapeNode(); round(node); figure.addChild(node); pieces.append((node, 0, 0)) }
             let node = pieces[count].node
-            node.path = group.path; node.zPosition = 0.1 + CGFloat(count) / 100000; node.isHidden = false
+            node.path = group.path.copy(using: &larger); node.zPosition = 0.1 + CGFloat(count) / 100000; node.isHidden = false
             pieces[count] = (node, group.side, group.part)
             count += 1
         }
         for piece in pieces[count...] { piece.node.isHidden = true }
-        inside.path = EdgePath.loop(segments)
+        inside.path = EdgePath.loop(segments).copy(using: &larger)
     }
 }

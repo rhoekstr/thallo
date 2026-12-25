@@ -82,8 +82,8 @@ struct MenuScreen: View {
     }
 
     private func button(_ control: Control) -> some View {
-        MenuButton(name: studio.name(control), icon: studio.icon(control), isOn: studio.isOn(control), isEnabled: studio.isEnabled(control) && control != .menu(.save), isTheme: control.isTheme, isSpinning: control == .motion && studio.isMotionOn,
-                   side: grid.side, ink: ink, ground: ground, press: { studio.press(control) }, say: say)
+        MenuButton(name: studio.name(control), icon: studio.icon(control), isOn: studio.isOn(control), isEnabled: control == .menu(.save) ? studio.hasDrawing : studio.isEnabled(control), isTheme: control.isTheme, isSpinning: control == .motion && studio.isMotionOn,
+                   isWaiting: control == .menu(.save) && studio.isSending, verdict: control == .menu(.save) ? studio.verdict : nil, side: grid.side, ink: ink, ground: ground, press: { studio.press(control) }, say: say)
     }
 }
 
@@ -105,8 +105,10 @@ private extension Studio {
 }
 
 private struct MenuButton: View {
-    let name: String, icon: Icon, isOn, isEnabled, isTheme, isSpinning: Bool, side: CGFloat, ink, ground: SwiftUI.Color, press: () -> Void, say: (String) -> Void
+    let name: String, icon: Icon, isOn, isEnabled, isTheme, isSpinning, isWaiting: Bool, verdict: Studio.Verdict?, side: CGFloat, ink, ground: SwiftUI.Color, press: () -> Void, say: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var isStill
+    /// The button glows when a drawing was sent and shakes when it was not, as saving does on the iPhone.
+    private struct Answer { var scale = 1.0, glow = 0.0, shake = 0.0 }
 
     var body: some View {
         HoldButton(press: press, hold: { say(name) }) {
@@ -118,7 +120,15 @@ private struct MenuButton: View {
             .overlay(Circle().strokeBorder(ink.opacity(isOn ? 1 : 0), lineWidth: 1.5))
             .contentShape(.circle)
         }
-        .opacity(isEnabled ? 1 : 0.3)
+        .keyframeAnimator(initialValue: Answer(), trigger: verdict) { [isStill, ink] view, answer in
+            view.background(Circle().fill(ink).opacity(answer.glow)).scaleEffect(isStill ? 1 : answer.scale).offset(x: isStill ? 0 : answer.shake)
+        } keyframes: { _ in
+            let isGood = verdict?.isGood == true, isBad = verdict?.isGood == false
+            KeyframeTrack(\.scale) { CubicKeyframe(isGood ? 1.2 : 1, duration: 0.28); CubicKeyframe(1, duration: 0.42) }
+            KeyframeTrack(\.glow) { LinearKeyframe(isGood ? 0.6 : 0, duration: 0.28); LinearKeyframe(0, duration: 0.42) }
+            KeyframeTrack(\.shake) { LinearKeyframe(isBad ? -5 : 0, duration: 0.1); LinearKeyframe(isBad ? 5 : 0, duration: 0.2); LinearKeyframe(0, duration: 0.1) }
+        }
+        .opacity(!isEnabled ? 0.3 : isWaiting ? 0.55 : 1)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .disabled(!isEnabled)

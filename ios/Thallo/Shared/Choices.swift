@@ -21,7 +21,11 @@ extension Choices {
         case .menu(.colors): "Colors"
         case .menu(.style): "Repeat style"
         case .menu(.pen): "Line style"
+        #if os(watchOS)
+        case .menu(.save): "Send to iPhone"
+        #else
         case .menu(.save): "Save"
+        #endif
         case .everyStyle: "See every style"
         case .motion: "Motion"
         case .shuffle: "Shuffle"
