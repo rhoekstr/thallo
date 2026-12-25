@@ -251,7 +251,7 @@ Not decided: see section 15.
 **Both apps.** Ticks are for the web app so far (W3, December 24, 2026). The iPhone app has to earn its own.
 - [x] Copy 0 of round 0 sits exactly on the user's lines when growth begins, in every style.
 - [x] Every scene in `fixtures/scenes.json` matches within the tolerance in `docs/ENGINE.md`.
-- [x] Every style loops: the frame at one full loop matches the frame at zero. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs and videos melt the last 0.6 seconds into the first to hide it. In kaleidoscope and shrink, colored by copy, crossing lines can also swap which color is on top once a loop. The prototype does the same.
+- [x] Every style loops: the frame at one full loop matches the frame at zero. The bloom fades its largest round out so nothing blinks when it goes, which the prototype does not do. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs and videos melt the last 0.6 seconds into the first to hide it. In kaleidoscope and shrink, colored by copy, crossing lines can also swap which color is on top once a loop. The prototype does the same.
 - [ ] 60 frames a second in all nine styles on the target phone, and at least 30 in the all-styles view. *Needs a real iPhone.*
 - [x] Works fully in airplane mode. *Tested with the server off. An app installed on the home screen must be opened once with a connection first, because iOS gives it separate storage.*
 - [x] With Reduce Motion on: no growth animation, motion starts off, zooms are instant.

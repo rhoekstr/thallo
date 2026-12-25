@@ -12,9 +12,10 @@ export function bloom(k,w,h,U,run){
  const n=S.n,A=TAU/n,g=growth(S),cor=Math.hypot(w,h)/2,tw=turnBy(S),out=[];
  const up=clamp(Math.ceil(Math.log(cor*(S.pen==='fill'?1.8:1.35)/(k.R*U))/Math.log(g)),0,40),dn=clamp(Math.ceil(Math.log(k.R*U/4)/Math.log(g)),0,40);
  run.N=1+Math.max(up,dn);
+ /* lines near the center stay on screen however large they get, so the largest round fades out before it goes */
  const whole=Math.floor(z),part=z-whole;
  for(let m=up;m>=-dn-(z>0);m--){const j=Math.abs(m),p=j&&!z?ease(P-j):1;if(p<=0)continue;const q=(j?m-Math.sign(m)*(1-p):0)+part;
-  for(let i=0;i<n;i++){const a=j?{on:true,r:i*A}:sweep(P,i,n,A);if(a.on)out.push({x:0,y:0,s:U*g**q,r:a.r+q*tw,f:1,m:m-whole,i,n,a:j?p:1})}}
+  for(let i=0;i<n;i++){const a=j?{on:true,r:i*A}:sweep(P,i,n,A);if(a.on)out.push({x:0,y:0,s:U*g**q,r:a.r+q*tw,f:1,m:m-whole,i,n,a:!j?1:z&&m===up?1-part:p})}}
  return out}
 export function kaleido(k,w,h,U,run){
  const{S,P,z}=run;

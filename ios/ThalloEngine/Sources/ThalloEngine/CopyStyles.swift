@@ -14,9 +14,11 @@ extension Engine {
             let p = m != 0 && z == 0 ? ease(P - Double(abs(m))) : 1
             guard p > 0 else { continue }
             let q = Double(m) - Double(m.signum()) * (1 - p) + z - whole
+            // lines near the center stay on screen however large they get, so the largest round fades out before it goes
+            let alpha = m == 0 ? 1 : z > 0 && m == up ? 1 - (z - whole) : p
             for i in 0 ..< run.n {
                 guard let r = m != 0 ? Double(i) * run.angle : run.sweep(i, run.n, run.angle) else { continue }
-                out.append(Placed(x: 0, y: 0, scale: U * pow(g, q), rotation: r + q * twist, round: m - Int(whole), index: i, count: run.n, alpha: m != 0 ? p : 1))
+                out.append(Placed(x: 0, y: 0, scale: U * pow(g, q), rotation: r + q * twist, round: m - Int(whole), index: i, count: run.n, alpha: alpha))
             }
         }
         return (out, 1 + max(up, down))

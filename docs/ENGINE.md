@@ -58,7 +58,7 @@ A copy's transform is translate, then rotate, then scale, then mirror x when `f`
 
 | Style | Period in z | Why it repeats |
 | --- | --- | --- |
-| bloom | 1 | Round m lands on round m + 1 |
+| bloom | 1 | Round m lands on round m + 1. The largest round fades out on the way, because lines near the center stay on screen however large they get. The prototype drops it all at once |
 | whirl | 1 | Each row lands on the next |
 | sunflower | 13 ÷ 3 | After 13 seeds the spiral nearly repeats. A slow turn makes up the difference exactly |
 | disk | 1 ÷ 0.22 | It has flown one whole tile |
@@ -80,7 +80,7 @@ Run its tests with `swift test --package-path ios/ThalloEngine`. They read `fixt
 
 ## Checking a port
 
-`fixtures/scenes.json` holds 54 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`.
+`fixtures/scenes.json` holds 54 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. Since then, the opacity of the largest round in moving blooms was changed on purpose. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`.
 
 - `strokes` is the input drawing. `sketch` holds the measurements it should give.
 - Shared options are at the top of the file: `defaults` for size and twist, Slate, dark ground, true rainbow, medium line. Each scene adds its own style, copies, `colorBy` and `mix`.

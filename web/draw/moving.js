@@ -50,7 +50,7 @@ export function toMovingSVG(S,w,h){
   const tracks=times().map(z=>at(z,all).put),later=far?[]:Array.from({length:rounds-1},(_,k)=>times(k+1).map(z=>at(z,all).put)),R=first.k.R;let art='';
   for(let i=0;i<tracks[0].length;i++){const tr=track(tracks,i),c=tr[0];if(S.mode!=='sunflower'&&!tr.some(c=>Math.abs(c.x)<w/2+R*c.s&&Math.abs(c.y)<h/2+R*c.s))continue;
    const places=tr.map(c=>[c.x,c.y]),turns=tr.map(c=>[deg(c.r)]),sizes=tr.map(c=>[c.s]);
-   const only=still(places,.05)&&still(sizes,c.s*1e-3),tint=color(paint,[tracks,...later].map(t=>track(t,i).map(c=>c.c)))+slim('stroke-width',tr.map(c=>[c.lw]),c.lw*.01,v=>thick(v[0]));
+   const only=still(places,.05)&&still(sizes,c.s*1e-3),tint=color(paint,[tracks,...later].map(t=>track(t,i).map(c=>c.c)))+slim('stroke-width',tr.map(c=>[c.lw]),c.lw*.01,v=>thick(v[0]))+slim('opacity',tr.map(c=>[c.a]),.005,v=>f2(v[0]));
    const base=only?` transform="${c.x||c.y?`translate(${f2(c.x)} ${f2(c.y)})`:''}rotate(${turns[0][0]})scale(${f2(c.s)})"`:'';
    const go=only?(still(turns,.01)?'':move('rotate',thin(turns,.02).map(r=>f2(r[0]-turns[0][0])),beat,{add:1})):travel(places,turns,sizes);
    art+=`<use href="#s"${base} ${paint}="${c.c}" stroke-width="${thick(c.lw)}"${go+tint?`>${go}${tint}</use>`:'/>'}`}

@@ -17,3 +17,6 @@ test('growth starts exactly on the drawing',()=>{for(const mode of ORDER)for(con
  if(sc.put){const seen=sc.put.filter(c=>c.a>0),c=seen[0];assert.equal(seen.length,1,mode);for(const[got,want]of[[c.x,0],[c.y,0],[c.s,w/2],[c.r,0]])assert.ok(Math.abs(got-want)<1e-9,mode)}
  else if(sc.curves){assert.equal(sc.curves.length,1,mode);sc.curves[0].L.forEach((l,j)=>l.forEach((p,i)=>{for(const d of[0,1])assert.ok(Math.abs(p[d]-sc.k.lines[j][i][d]*w/2)<1e-9,mode)}))}
  else assert.equal(sc.edges.raw,1,mode)}}); /* edges shows the raw drawing at first */
+test('the bloom fades its largest round out before dropping it',()=>{for(const strokes of STARTS)for(const pen of['mid','fill']){
+ const at=z=>{const all=scene({S:{...base,strokes,mode:'bloom',pen},P:1e3,z},390,844).put,top=Math.max(...all.map(c=>c.s));return all.filter(c=>c.s===top).map(c=>c.a)};
+ assert.ok(at(0).every(a=>a===1));assert.ok(at(.5).every(a=>Math.abs(a-.5)<1e-9));assert.ok(at(.9999).every(a=>a<.001));assert.ok(at(1).every(a=>a===1))}});
