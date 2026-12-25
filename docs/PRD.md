@@ -262,7 +262,7 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - **Drawing:** a finger draws, the 2 second pause runs, and it grows. A tap grows it again. Same engine, themes, timing and names as the phone.
 - **Corner (default):** bottom left. The clock sits top right, and the system uses the top left.
 - **Touch targets:** the button looks tiny but its touch area is 44 points. Eight buttons fit in a 3 by 3 grid. Longer menus, such as colors, scroll.
-- **Drawing speed is the risk. Apple does not offer Metal on the watch,** so the phone's drawing code will not run there. Choose between SpriteKit and SwiftUI Canvas with a speed test on a real watch before building any interface, as in P1. The slowest styles may need fewer copies.
+- **Drawing speed is the risk. Apple does not offer Metal on the watch,** so the phone's drawing code will not run there. Choose between SpriteKit and SwiftUI Canvas with a speed test on a real watch before building any interface, as in P1. The slowest styles may need fewer copies. In the simulator, SpriteKit held 53 to 60 frames a second on all fifteen test pieces, while Canvas and Core Graphics fell below 30 on five or more. Those numbers come from a Mac, so the watch has the final say.
 
 Not decided: see section 15.
 
@@ -302,7 +302,7 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side. *Done in the simulator December 24, 2026: `ios/Thallo/`. Still to try on a real iPhone* |
 | P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone. *Done in the simulator December 24, 2026. Still to try on a real iPhone* |
 | P5 | TestFlight, then App Store | Submitted |
-| A1 | Watch: drawing speed test on a real Apple Watch | SpriteKit or Canvas is chosen, with numbers |
+| A1 | Watch: drawing speed test on a real Apple Watch | SpriteKit or Canvas is chosen, with numbers. *Built December 24, 2026: `ios/WatchSpeedTest/`. SpriteKit leads in the simulator. The Apple Watch run is still to do* |
 | A2 | Watch: drawing, growth, motion and the corner menu | Matches section 11b on the smallest and largest current watch |
 
 **Only Robert can do these:** the App Store Connect record and signing, the web address settings, checking that the name Thallo is free on the App Store, testing on his iPhone, and choosing the icon.
