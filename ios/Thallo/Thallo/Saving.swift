@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// How the last save went. The button glows when it worked and shakes when it did not.
 struct Verdict: Equatable { let control: Control, isGood: Bool; let id = UUID() }
 
-/// Saving. Both kinds go straight to Photos.
+/// Saving. Both kinds go straight to Photos, or to a file on a Mac.
 extension Studio {
     func save(_ control: Control) {
         guard let sketch, hasDrawing else { judge(control, false, "Draw something first"); return }
@@ -18,11 +18,18 @@ extension Studio {
         saving = (control, 0)
         Task {
             defer { saving = nil }
+            #if !targetEnvironment(macCatalyst)
             guard await canAdd() else { judge(control, false, "Thallo needs permission to add to Photos"); return }
-            // Photos makes its own copy, so the file is only needed until then
-            let file = URL.temporaryDirectory.appending(path: UUID().uuidString).appendingPathExtension(control == .saveMovie ? "mp4" : "jpg")
-            defer { try? FileManager.default.removeItem(at: file) }
+            #endif
+            // Photos makes its own copy, so the file is only needed until then. On a Mac, the dialog needs it for longer.
+            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString), file = folder.appending(path: control == .saveMovie ? "Thallo.mp4" : "Thallo.jpg")
+            #if targetEnvironment(macCatalyst)
+            exporter.clear()
+            #else
+            defer { try? FileManager.default.removeItem(at: folder) }
+            #endif
             do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 if control == .saveMovie {
                     say("Making the video")
                     try await writeMovie(sketch, looped(sketch, look, size), size, camera, to: file)
@@ -30,8 +37,12 @@ extension Studio {
                     let picture = try await photo(sketch, look, size, camera)
                     try await Self.write(picture.pixels, width: picture.width, to: file)
                 }
+                #if targetEnvironment(macCatalyst)
+                exporter.offer(file, in: folder, over: view) { [self] in judge(control, true, "Saved") }
+                #else
                 try await Self.addToPhotos(file, isMovie: control == .saveMovie)
                 judge(control, true, "Saved to Photos")
+                #endif
             } catch { judge(control, false, control == .saveMovie ? "The video could not be made" : "That could not be saved") }
         }
     }
@@ -120,6 +131,28 @@ extension Studio {
         try await maker.finish()
     }
 }
+
+#if targetEnvironment(macCatalyst)
+/// Asks where a file should go. A Mac does not say when the person cancels, so nothing waits for an answer.
+final class Exporter: NSObject, UIDocumentPickerDelegate {
+    private var folder: URL?
+    private var saved: (() -> Void)?
+
+    func offer(_ file: URL, in folder: URL, over view: UIView?, saved: @escaping () -> Void) {
+        (self.folder, self.saved) = (folder, saved)
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        picker.delegate = self
+        view?.window?.rootViewController?.present(picker, animated: true)
+    }
+    /// Lets go of the last file.
+    func clear() {
+        if let folder { try? FileManager.default.removeItem(at: folder) }
+        (folder, saved) = (nil, nil)
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { saved?(); clear() }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { clear() }
+}
+#endif
 
 /// A moment of a loop, and near the end the start showing through it.
 private struct LoopFrame: Sendable {

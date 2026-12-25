@@ -29,7 +29,7 @@ struct AboutView: View {
                     Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44).background(ink.opacity(0.12), in: .circle) }
                         .accessibilityLabel("Close")
                 }
-                Text("Thallo collects nothing about you. Your drawings stay on this device and are never sent anywhere. No account, no ads, no tracking.")
+                Text("Thallo collects nothing about you. Your drawings stay on your own devices and are never sent to us or anyone else. No account, no ads, no tracking.")
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 0) {
                     row("awrylabs.com", "globe", Self.site, hint: "Opens the website")
@@ -47,6 +47,7 @@ struct AboutView: View {
         .scrollBounceBehavior(.basedOnSize)
         .foregroundStyle(ink)
         .tint(ink)
+        .buttonStyle(.plain) // a Mac would put a gray box behind each link
         .presentationDetents([.height(height)])
         .presentationBackground(ground)
     }

@@ -2,6 +2,8 @@
 
 **Draft, December 24, 2026. Nothing here has been submitted.** Paste each block into App Store Connect. Limits are Apple's.
 
+**The iPhone, iPad, Mac and watch apps ship together,** under one record. In App Store Connect, add macOS as a second platform. The watch app travels inside the iPhone app. The name and subtitle are shared. The Mac has its own description, keywords, screenshots and reviewer notes: see "For the Mac".
+
 ## Name (30)
 
 ```
@@ -48,10 +50,13 @@ PLAY WITH IT
 KEEP THE ONES YOU LOVE
 Save a picture, or a video that loops without a seam. Both go straight to Photos.
 
+ON YOUR WRIST
+Draw on your Apple Watch with a fingertip, turn the crown to zoom in, and send the good ones to your iPhone.
+
 NOTHING IN THE WAY
 No clutter on the drawing screen, just your art and a few quiet buttons. Hold a button to see its name.
 
-Thallo is free. No ads, no account, no tracking, nothing to buy. It works without a connection, and your drawings are never sent anywhere.
+Thallo is free. No ads, no account, no tracking, nothing to buy. It works without a connection, and your drawings stay on your own devices.
 
 It's named for the Greek goddess of spring buds. Her name comes from the word for blooming.
 
@@ -79,7 +84,7 @@ fractal,kaleidoscope,mandala,spiral,symmetry,doodle,sketch,pattern,art,calm,rela
 | Support | https://awrylabs.com/about.html. Apple wants contact details on this page, and the Thallo project page has none |
 | Marketing | https://awrylabs.com/thallo.html |
 | Copyright | 2026 Awry Labs. Apple adds the © itself. *Robert: use your own name if the studio is not a legal entity* |
-| Devices | iPhone and iPad, iOS 27 or later |
+| Devices | iPhone and iPad with iOS 27 or later, Mac with macOS 27 or later, Apple Watch with watchOS 26 or later |
 
 ## Notes for the reviewer
 
@@ -94,8 +99,26 @@ Thallo has no account and nothing to unlock. The buttons have no words on purpos
 6. Save asks for permission to add to Photos, then saves a photo or a video there. The app cannot see the photo library.
 7. The privacy policy and our email address are behind the awryLabs name at the top of the screen.
 
+The Apple Watch app works the same way, with its menu behind the small button in the corner. Turn the crown to zoom. Save on the watch sends the drawing to the person's own iPhone with Watch Connectivity.
+
 The app makes no network requests and works in airplane mode.
 ```
+
+## For the Mac
+
+**Description:** the same, with these changes.
+- "Lift your finger" becomes "Let go".
+- The first two lines of PLAY WITH IT become `• Pinch the trackpad to zoom in, up to eight times, and scroll to wander around inside` and `• Scroll to open and close the petals. Hold Shift to twist them`
+- "Both go straight to Photos." becomes "Put them wherever you like."
+- "Hold a button to see its name." becomes "Rest on a button to see its name."
+- Leave out ON YOUR WRIST.
+
+**Reviewer notes:** the same, with these changes.
+- 1: Draw anywhere by dragging, then let go.
+- 3: Pinch the trackpad, or press plus and minus, to zoom. Scroll to look around. Click the art to grow it again.
+- 5: Rest the pointer on any button to see its name. The menu bar has the same actions.
+- 6: Save asks where to put the file. The app can only write where the person chooses.
+- Leave out the Apple Watch part.
 
 ## Screenshots
 
@@ -106,13 +129,18 @@ Seven for each size, in `screenshots/`, numbered in upload order. They are real 
 | `iphone-6.3` | 1206 × 2622 | Required |
 | `iphone-6.9` | 1320 × 2868 | Optional. Sharper on the largest phones |
 | `ipad-13` | 2064 × 2752 | Required, because the app runs on iPad |
+| Mac, *to make* | 2880 × 1800, or 2560 × 1600 | Required. One to ten |
+| Watch, *to make* | 416 × 496 (46 mm) or 422 × 514 (Ultra 3) | Required. One size for all |
 
 ## Before submitting
 
 - [x] The privacy policy and an email address are inside the app: tap awryLabs at the top. *Try the email link on a real iPhone. The simulator has no Mail app.*
 - [x] The privacy page covers the iPhone and iPad app. *Live since December 24, 2026. If the app ever stores or sends anything new, change the page first.*
 - [ ] Test on a real iPhone. See section 12 of the PRD.
-- [ ] Decide whether the watch app goes along. It is inside the iPhone app now. If it goes, it needs watch screenshots and a line in the description, and the privacy page must say that Save on the watch sends a drawing to your own iPhone. If not, take it out first: see section 11b of the PRD.
+- [ ] Test on a real Apple Watch, with one drawing sent while the iPhone is near and one while it is out of reach.
+- [ ] Test on a real iPad, with a trackpad and an Apple Pencil if there are any.
+- [ ] Change the privacy page: it must cover the Mac and watch apps, and say that Save on the watch sends a drawing to your own iPhone.
+- [ ] Make the Mac and watch screenshots.
 - [ ] Robert: check that the name Thallo is free, create the App Store Connect record, and set up signing.
 - [ ] Robert: answer the encryption question when uploading. The app has no encryption code of its own.
 - [ ] Redo the screenshots if any button changes.

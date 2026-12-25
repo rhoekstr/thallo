@@ -15,6 +15,7 @@ final class ArtView: UIView {
     private let studio: Studio
     private var link: CADisplayLink?
     private var smoothing, depth: (any MTLTexture)?
+    private var pointer: PointerInput?
 
     init(studio: Studio) {
         self.studio = studio
@@ -29,6 +30,7 @@ final class ArtView: UIView {
         link.add(to: .main, forMode: .common)
         self.link = link
         studio.ask = { [weak link] in link?.isPaused = false }
+        pointer = PointerInput(studio: studio, view: self)
         describe()
     }
     required init?(coder: NSCoder) { fatalError("Not used from a storyboard") }
@@ -36,6 +38,51 @@ final class ArtView: UIView {
     override func willMove(toWindow window: UIWindow?) {
         super.willMove(toWindow: window)
         if window == nil { link?.invalidate(); link = nil }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // the window takes keys only once it is the one in front
+        NotificationCenter.default.removeObserver(self, name: UIWindow.didBecomeKeyNotification, object: nil)
+        guard let window else { return }
+        NotificationCenter.default.addObserver(self, selector: #selector(takeKeys), name: UIWindow.didBecomeKeyNotification, object: window)
+        takeKeys()
+        #if targetEnvironment(macCatalyst)
+        // the art fills the window, and the window's own buttons float over it
+        guard let scene = window.windowScene else { return }
+        scene.titlebar?.titleVisibility = .hidden
+        scene.titlebar?.toolbar = nil
+        scene.sizeRestrictions?.minimumSize = CGSize(width: 480, height: 560)
+        #endif
+    }
+
+    // MARK: Keys
+
+    @objc private func takeKeys() { Task { becomeFirstResponder() } }
+    override var canBecomeFirstResponder: Bool { true }
+    override var keyCommands: [UIKeyCommand]? {
+        // an iPad does not pass the zoom keys on to the menu bar, so they work with Command here too
+        (PointerInput.keys.map { ($0, ["+", "_"].contains($0) ? .shift : []) } + ["=", "-", "0"].map { ($0, .command) }).map { (key: String, held: UIKeyModifierFlags) in
+            let command = UIKeyCommand(input: key, modifierFlags: held, action: #selector(pressKey))
+            command.wantsPriorityOverSystemBehavior = true
+            return command
+        }
+    }
+    @objc private func pressKey(_ command: UIKeyCommand) { if let key = command.input { pointer?.press(key) } }
+
+    /// VoiceOver's way to say Escape.
+    override func accessibilityPerformEscape() -> Bool {
+        guard studio.menu != nil || studio.isSeeingAll else { return false }
+        pointer?.press(UIKeyCommand.inputEscape)
+        return true
+    }
+
+    // MARK: The screen
+
+    /// On an iPad the window's own buttons can float over the top left corner, so the title goes below them.
+    private var clear: UIEdgeInsets {
+        guard traitCollection.userInterfaceIdiom == .pad else { return window?.safeAreaInsets ?? safeAreaInsets }
+        return edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
     }
 
     override func layoutSubviews() {
@@ -52,7 +99,7 @@ final class ArtView: UIView {
             }
             (smoothing, depth) = (texture(ArtRenderer.pixelFormat), texture(ArtRenderer.depthFormat))
         }
-        studio.resize(bounds.size, safeArea: window?.safeAreaInsets ?? safeAreaInsets)
+        studio.resize(bounds.size, safeArea: clear)
         studio.ask()
     }
     override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); setNeedsLayout() }
@@ -90,7 +137,11 @@ final class ArtView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         if studio.isSeeingAll { studio.closeMenu(); return }
+        if event?.buttonMask.contains(.secondary) == true { return }
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
+            // with an Apple Pencil, fingers are only the hand that holds it
+            if fingers.first?.type == .pencil { continue }
+            if touch.type == .pencil, !fingers.isEmpty { dropFingers() }
             fingers.append(touch)
             studio.hold()
             if fingers.count == 2 {
@@ -105,6 +156,13 @@ final class ArtView: UIView {
             closesMenu = studio.menu != nil // a tap elsewhere only closes the menu, a drag closes it and draws, and a pinch leaves it open
             first = p
         }
+    }
+
+    private func dropFingers() {
+        if isLine { studio.cancelLine() }
+        fingers = []
+        (first, pinch) = (nil, nil)
+        (isLine, isOnKnob, closesMenu) = (false, false, false)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {

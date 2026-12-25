@@ -58,6 +58,9 @@ import UIKit
     @ObservationIgnored private var waiting: Task<Void, Never>?
     @ObservationIgnored private var thumbnails: [Thumbnail: UIImage] = [:]
     @ObservationIgnored private var receiver: Receiver?
+    #if targetEnvironment(macCatalyst)
+    @ObservationIgnored let exporter = Exporter()
+    #endif
     /// Drawings from the watch that have opened.
     @ObservationIgnored private var arrived: Set<UUID> = []
     /// For checks: stay at one moment.
@@ -242,6 +245,9 @@ import UIKit
         if atOnce || isStill || camera.isHome { (camera, wayBack) = (.home, nil) } else if wayBack == nil { wayBack = (camera, now) }
         ask()
     }
+    /// Closer to the middle, or back.
+    func zoom(by times: Double) { aim(from: camera, zoom: camera.zoom * times) }
+    func seeWhole() { if canTune { goHome() } }
     private func glide(at time: Double) {
         guard let wayBack else { return }
         let left = 1 - min(1, max(0, (time - wayBack.at) / (design.camera.home / 1000)))

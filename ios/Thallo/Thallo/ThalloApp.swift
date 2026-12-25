@@ -1,6 +1,7 @@
 import SwiftUI
 
 @main struct ThalloApp: App {
+    @UIApplicationDelegateAdaptor private var cleaner: MenuCleaner
     @State private var studio = Studio()
     @State private var isOpening = !Studio.isDemo
     var body: some Scene {
@@ -16,5 +17,7 @@ import SwiftUI
                 }
             }
         }
+        .defaultSize(width: 1100, height: 780)
+        .commands { StudioCommands(studio: studio) }
     }
 }

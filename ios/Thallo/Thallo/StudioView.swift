@@ -108,11 +108,13 @@ private struct RoundButton: View {
     let show: (Bool) -> Void, press: () -> Void
     @State private var isDown = false
     @State private var isHeld = false
+    /// A mouse or trackpad rests on it.
+    @State private var isOver = false
     @State private var waiting: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var isStill
     private struct Answer { var scale = 1.0, glow = 0.0, shake = 0.0 }
 
-    private var border: SwiftUI.Color { isOn ? ink : isInMenu ? .clear : ink.opacity(0.24) }
+    private var border: SwiftUI.Color { isOn ? ink : isOver && isEnabled ? ink.opacity(isInMenu ? 0.4 : 0.6) : isInMenu ? .clear : ink.opacity(0.24) }
     private var fill: SwiftUI.Color { isInMenu ? (isOn ? ink.opacity(0.14) : .clear) : ground.opacity(isOn ? 0.8 : 0.5) }
 
     var body: some View {
@@ -134,6 +136,7 @@ private struct RoundButton: View {
             .scaleEffect(isDown && isEnabled ? 0.9 : 1)
             .animation(.easeOut(duration: 0.12), value: isDown)
             .opacity(isEnabled ? 1 : 0.3)
+            .onHover { hover($0) }
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local).onChanged { _ in begin() }.onEnded { end(at: $0.location) })
             .accessibilityElement()
             .accessibilityLabel(name)
@@ -144,6 +147,13 @@ private struct RoundButton: View {
             .offset(x: placed.frame.minX, y: placed.frame.minY)
     }
 
+    /// Resting on it for a moment shows its name.
+    private func hover(_ isOver: Bool) {
+        self.isOver = isOver
+        guard !isDown else { return }
+        waiting?.cancel()
+        if isOver { waiting = Task { try? await Task.sleep(for: .milliseconds(450)); if !Task.isCancelled { show(true) } } } else { show(false) }
+    }
     private func begin() {
         guard !isDown else { return }
         isDown = true
@@ -237,15 +247,17 @@ private struct TileButtons: View {
 private struct TileButton: View {
     let studio: Studio, style: Style, box: CGRect, ink: SwiftUI.Color, show: (ButtonLabel?) -> Void
     @State private var isDown = false
+    @State private var isOver = false
     @State private var waiting: Task<Void, Never>?
     @State private var isHeld = false
 
     var body: some View {
         let isOn = studio.look.style == style, shape = RoundedRectangle(cornerRadius: 14, style: .circular), name = studio.name(.style(style))
-        shape.strokeBorder(ink.opacity(isOn ? 1 : 0.16), lineWidth: isOn ? 2.5 : 1.5)
+        shape.strokeBorder(ink.opacity(isOn || isOver ? 1 : 0.16), lineWidth: isOn ? 2.5 : 1.5)
             .contentShape(shape)
             .frame(width: box.width, height: box.height)
             .scaleEffect(isDown ? 0.97 : 1)
+            .onHover { hover($0, name) }
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local).onChanged { _ in begin(name) }.onEnded { end(at: $0.location) })
             .accessibilityElement()
             .accessibilityLabel(name)
@@ -254,6 +266,12 @@ private struct TileButton: View {
             .offset(x: box.minX, y: box.minY)
     }
 
+    private func hover(_ isOver: Bool, _ name: String) {
+        self.isOver = isOver
+        guard !isDown else { return }
+        waiting?.cancel()
+        if isOver { waiting = Task { try? await Task.sleep(for: .milliseconds(450)); if !Task.isCancelled { show(ButtonLabel(text: name, button: box, isBeside: false)) } } } else { show(nil) }
+    }
     private func begin(_ name: String) {
         guard !isDown else { return }
         isDown = true

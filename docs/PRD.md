@@ -14,8 +14,10 @@ The name is Greek: Thallo was the goddess of spring buds, and her name comes fro
 
 **Build three apps, in this order:**
 1. A web app.
-2. An iPhone app.
+2. An iPhone app, which is also the iPad and Mac app. See sections 11 and 11c.
 3. A watch app. See section 11b.
+
+**The iPhone, iPad, Mac and watch apps ship together.** Robert decided this on December 25, 2026.
 
 There is no Android app. Android phones use the web app.
 
@@ -117,12 +119,12 @@ Every app from the studio opens with one, laid out like Morass's: the icon, the 
 | Tap the art | Grow it again |
 | Pinch, on the screen or a trackpad | Move the camera closer, up to 8 times, or back |
 | Two fingers, up close | Move around the piece |
-| Scroll, or Shift and scroll (web) | Size, or twist. Up close, it moves around the piece instead |
-| Control or Command and scroll (web) | The camera, for a mouse with a wheel |
-| Plus, minus and 0 (web) | Closer, back, and the whole piece |
+| Scroll, or Shift and scroll (web, iPad, Mac) | Size, or twist. Up close, it moves around the piece instead |
+| Control or Command and scroll (web, iPad, Mac) | The camera, for a mouse with a wheel |
+| Plus, minus and 0 (web, iPad, Mac) | Closer, back, and the whole piece |
 | Drag the ring | Distance is size, angle is twist. The ring shows only while the repeat menu is open, and always sits clear of the menu |
-| Command or Control Z, with Shift to redo (web) | Undo or redo |
-| Escape (web) | Close the menu, or leave the all-styles view |
+| Command or Control Z, with Shift to redo (web, iPad, Mac) | Undo or redo |
+| Escape (web, iPad, Mac) | Close the menu, or leave the all-styles view |
 
 Size and twist are remembered separately for each style.
 
@@ -217,7 +219,7 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 
 - **Built with (default):** Swift and SwiftUI, drawing with Metal, no outside packages.
 - **iOS version:** iOS 27 or later. Decided December 24, 2026: build for the current release and do not support older ones.
-- **iPad (default):** the same app should work on iPad, but iPhone comes first.
+- **iPad and Mac:** the same app, with a trackpad, mouse and keyboard. See section 11c.
 - **Feel (default):** a light tap of haptics when growth starts, when a style is chosen, and when a save finishes.
 - **Orientation:** both, with the buttons moving as in section 4.
 - **Storage:** on the device only.
@@ -271,9 +273,20 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - **Save sends the drawing and its look to the iPhone.** It opens there as a step of its own, so undo goes back, and from there it can be saved as a photo or video. If the iPhone is out of reach, the watch keeps it and sends it later. It goes from the watch to the iPhone with Apple's Watch Connectivity, and nowhere else. Robert chose this on December 25, 2026.
 - **Sending is not tested end to end.** The simulators cannot tell the watch that the iPhone app is installed, so Apple's part of the trip needs a real iPhone and watch. Both ends were tested by handing the watch's message to the iPhone app as a file.
 - **Battery:** nothing redraws while nothing moves, or while the wrist is down.
-- **The watch app is now inside the iPhone app,** since Apple only lets the two talk that way. To ship the iPhone app first, take `ThalloWatch.app` out of the Thallo target's "Embed Watch Content" step before uploading.
+- **The watch app is inside the iPhone app,** since Apple only lets the two talk that way. They ship together.
 
 Not decided: see section 15.
+
+## 11c. iPad and Mac
+
+**In scope from December 25, 2026.** Both are the iPhone app. The Mac version is made with Mac Catalyst, so there is one app to look after and one App Store record. It needs macOS 27 or later.
+
+- **Trackpad, mouse and keyboard:** as in the web app. See the gestures in section 4. Resting the pointer on a button shows its name.
+- **Menu bar:** Save, undo, redo, zoom, and an Art menu, on a Mac and on an iPad with a keyboard. It only repeats what the buttons do.
+- **iPad:** one window. The title moves clear of the window's own buttons. While an Apple Pencil draws, fingers are ignored, since they are the hand that holds it.
+- **Mac:** the art fills the window, behind the close button. The smallest window is 480 by 560 points.
+- **Saving on a Mac (default):** it asks where to put the file, instead of adding it to Photos.
+- **The watch app is not in the Mac version.** A drawing sent from the watch opens on the iPhone only.
 
 ## 12. Quality bar
 
@@ -310,7 +323,8 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | P2 | Port the engine to Swift | The same fixtures pass in Xcode. *Done December 24, 2026: `ios/ThalloEngine/`* |
 | P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side. *Done in the simulator December 24, 2026: `ios/Thallo/`. Still to try on a real iPhone* |
 | P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone. *Done in the simulator December 24, 2026. Still to try on a real iPhone* |
-| P5 | TestFlight, then App Store | Submitted |
+| P5 | iPad and Mac | Matches section 11c. *Built December 25, 2026. The Mac version ran on a real Mac, the iPad in the simulator only. Still to try by hand: on the Mac, pinch, scroll, names on hover and finishing a save. On a real iPad, a trackpad, an Apple Pencil and a small window* |
+| P6 | TestFlight, then App Store, for iPhone, iPad, Mac and watch together. Needs P1 to P5, A1 and A2 on real devices | Submitted |
 | A1 | Watch: drawing speed test on a real Apple Watch | SpriteKit or Canvas is chosen, with numbers. *Built December 24, 2026: `ios/WatchSpeedTest/`. SpriteKit leads in the simulator. The Apple Watch run is still to do* |
 | A2 | Watch: drawing, growth, motion and the corner menu | Matches section 11b on the smallest and largest current watch. *Built December 24, 2026, and checked in the simulator at 40, 46 and 49 mm. A real watch is still to do* |
 
@@ -322,6 +336,7 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 2. Is `thallo.awrylabs.com` the right address?
 3. ~~Should the code be public, like Kindling and WOPR, or private, like Morass?~~ Private.
 4. ~~What should the icon be?~~ Eight outlined petals, each its own hue, on the dark Slate ground (`web/icons/icon.svg`).
-5. Watch: does it ship with the first iPhone version, or after it? *Planned after, but it is now inside the iPhone app. See 11b.*
+5. ~~Watch: does it ship with the first iPhone version, or after it?~~ Together, with the iPad and Mac too.
 6. ~~Watch: what does the crown do?~~ It zooms.
 7. Watch: Save sends to the iPhone. History and See every style have a first version to try, described in 11b.
+8. Mac: Save asks where to put the file. Should it add to Photos instead?
