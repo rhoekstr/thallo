@@ -11,6 +11,8 @@ public struct Design: Decodable, Sendable {
     public struct Names: Decodable, Sendable { public let styles: [Style: String], pens: [Pen: String], mix: [Mix: String], by: [ColorBy: String] }
     /// In milliseconds, apart from the three rates.
     public struct Timing: Decodable, Sendable { public let pause, rest, roundsPerSecond, growth, roundMin, roundMax, firstRoundSlower, replayFaster, hint: Double }
+    /// How many times closer the camera can come, and how many milliseconds the way back takes.
+    public struct Camera: Decodable, Sendable { public let closest, home: Double }
     public struct History: Decodable, Sendable { public let steps, looks: Int }
     public struct Spectrum: Decodable, Sendable { public let dark, light: [RGB] }
 
@@ -21,6 +23,7 @@ public struct Design: Decodable, Sendable {
     /// The look a new visitor starts with, and what reset returns to.
     public let defaults: Look
     public let timing: Timing
+    public let camera: Camera
     public let history: History
     public let rainbow: [String]
     public let spectrum: Spectrum
@@ -28,7 +31,7 @@ public struct Design: Decodable, Sendable {
     /// Theme keys in the order the file lists them, which is the order the menu shows. Decoding alone would lose it.
     public private(set) var themeOrder: [String] = []
 
-    private enum CodingKeys: String, CodingKey { case styles, copies, names, pens, defaults, timing, history, rainbow, spectrum, themes }
+    private enum CodingKeys: String, CodingKey { case styles, copies, names, pens, defaults, timing, camera, history, rainbow, spectrum, themes }
 
     public init(json: Data) throws {
         self = try JSONDecoder().decode(Design.self, from: json)

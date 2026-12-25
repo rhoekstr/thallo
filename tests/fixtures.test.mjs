@@ -43,9 +43,9 @@ const check={
  }
 };
 
-for(const s of F.scenes)test(`${s.mode} ${s.width}x${s.height} ${s.copies} by ${s.colorBy}`,async t=>{
+for(const s of F.scenes)test(`${s.mode} ${s.width}x${s.height} ${s.copies} by ${s.colorBy}${s.zoom?' up close':''}`,async t=>{
  const S=lookFor(s);near(period(S),s.period,'period',1e-4);near(loopLength(S),s.loop,'loop',1e-4);
  for(const c of s.cases)await t.test(c.name,()=>{
-  const sc=scene({S,P:c.progress,z:c.z},s.width,s.height);
+  const sc=scene({S,P:c.progress,z:c.z,zoom:s.zoom},s.width,s.height);
   if(c.name==='grown')assert.equal(sc.N,s.rounds,'rounds');check[c.kind](sc,c)});
 });

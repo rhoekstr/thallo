@@ -8,6 +8,16 @@ import Testing
     private func look(_ size: Double) -> Look { var look = plain; look.size = size; return look }
     private func fresh() -> History { var h = History(); h.note([], plain, limits: limits); return h }
 
+    /// A second finger lands just after the first one began a line, so it was a pinch.
+    @Test func cancelledDrawing() {
+        var h = fresh()
+        h.note([line(0)], plain, limits: limits)
+        h.startDrawing()
+        #expect(h.isDrawing && h.strokes == [line(0)])
+        h.cancelDrawing()
+        #expect(!h.isDrawing && h.strokes == [line(0)] && h.looks.count == 1 && h.canUndo)
+    }
+
     @Test func undoRedo() {
         var h = fresh()
         h.note([line(0)], plain, limits: limits); h.note([line(0)], look(0.1), limits: limits)

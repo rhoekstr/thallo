@@ -22,11 +22,12 @@ struct ArtMesh {
         for outline in sketch.outlines { addLine(flatten(outline, tolerance), isClosed: outline.isClosed, arc: arc, isOutline: isFilled) }
     }
 
-    /// For copies that bend, from every skip-th point of the drawing.
+    /// For copies that bend, from every skip-th point of the drawing, or its finer lines when skip is 0.
     init(bending sketch: Sketch, isFilled: Bool, skip: Int) {
-        let lines = sketch.lines.map { line in
+        let few = max(1, skip)
+        let lines = (skip == 0 ? sketch.fineLines : sketch.lines).map { line in
             let last = line.points.count - 1
-            return (points: stride(from: 0, through: last, by: skip).map { line.points[$0] } + (last % skip != 0 ? [line.points[last]] : []), isClosed: line.isClosed)
+            return (points: stride(from: 0, through: last, by: few).map { line.points[$0] } + (last % few != 0 ? [line.points[last]] : []), isClosed: line.isClosed)
         }
         if isFilled { addFill(lines.filter(\.isClosed).map(\.points)) }
         // bending changes the angle between two pieces a little, so the joints get some spare width

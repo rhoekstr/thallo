@@ -14,10 +14,11 @@ public final class Engine {
     ///   - growth: rounds grown. 0 is only the drawing, and the scene's `rounds` is fully grown.
     ///   - motion: how far the finished piece has moved. It rises by `roundsPerSecond` once grown.
     ///   - bolder: multiplies the line weight.
+    ///   - zoom: how close the camera will be. Nothing moves, but the smallest copies appear and lines are drawn finer.
     ///   - bendsLines: false leaves out the points of curved styles, for drawing code that bends them on the graphics chip.
-    public func scene(_ sketch: Sketch, _ look: Look, growth: Double, motion: Double = 0, bolder: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
+    public func scene(_ sketch: Sketch, _ look: Look, growth: Double, motion: Double = 0, bolder: Double = 1, zoom: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
         let palette = design.palette(look), list = design.stops(look), pen = (design.pens[look.pen] ?? 3.2) * bolder, fills = look.pen == .fill
-        let run = Run(sketch: sketch, look: look, width: width, height: height, growth: growth, motion: motion, bendsLines: bendsLines)
+        let run = Run(sketch: sketch, look: look, width: width, height: height, growth: growth, motion: motion, zoom: zoom, bendsLines: bendsLines)
         let isFar = look.colorBy == .distance
         var paint = Paint(look: look, list: list, ramp: ramp)
         defer { ramp = paint.ramp }
@@ -44,7 +45,7 @@ public final class Engine {
             for i in curves.curves.indices {
                 let c = curves.curves[i]
                 curves.curves[i].color = isFar ? .white : paint.curve(c)
-                curves.curves[i].lineWidth = clamp(pen * pow(c.scale / run.unit, 0.75), 0.5, fills ? 6 : pen * 1.7) * (fills ? 0.6 : 1)
+                curves.curves[i].lineWidth = clamp(pen * pow(c.scale / run.unit, 0.75), 0.5 / zoom, fills ? 6 : pen * 1.7) * (fills ? 0.6 : 1)
             }
             return finish(.curves(curves), rounds: rounds)
         default: break
@@ -62,24 +63,24 @@ public final class Engine {
         var copies: [Scene.Copy] = []
         copies.reserveCapacity(placed.count)
         for c in placed where abs(c.x) < width / 2 + sketch.radius * c.scale && abs(c.y) < height / 2 + sketch.radius * c.scale {
-            let line = clamp(pen * pow(c.scale / run.unit, power), 0.6, fills ? 8 : pen * 1.7) * thinner / c.scale
+            let line = clamp(pen * pow(c.scale / run.unit, power), 0.6 / zoom, fills ? 8 : pen * 1.7) * thinner / c.scale
             copies.append(.init(x: c.x, y: c.y, scale: c.scale, rotation: c.rotation, flip: c.flip, alpha: c.alpha, lineWidth: line, color: isFar ? .white : paint.copy(c, unit: run.unit)))
         }
         return finish(.copies(copies), rounds: rounds)
     }
 
     /// The same, grown exactly as far as it grows on screen. At rest, the two bent styles can stop just short of full size.
-    public func finished(_ sketch: Sketch, _ look: Look, motion: Double = 0, bolder: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
+    public func finished(_ sketch: Sketch, _ look: Look, motion: Double = 0, bolder: Double = 1, zoom: Double = 1, width: Double, height: Double, bendsLines: Bool = true) -> Scene {
         let canStopShort = motion == 0 && (look.style == .disk || look.style == .whirl)
         let growth = canStopShort ? Double(scene(sketch, look, growth: 1e6, width: width, height: height, bendsLines: false).rounds) : 1e6
-        return scene(sketch, look, growth: growth, motion: motion, bolder: bolder, width: width, height: height, bendsLines: bendsLines)
+        return scene(sketch, look, growth: growth, motion: motion, bolder: bolder, zoom: zoom, width: width, height: height, bendsLines: bendsLines)
     }
 }
 
 /// What every style is given.
 struct Run {
     let sketch: Sketch, look: Look
-    let width, height, growth, motion: Double
+    let width, height, growth, motion, zoom: Double
     let bendsLines: Bool
     var n: Int { look.copies }
     var angle: Double { fullTurn / Double(look.copies) }

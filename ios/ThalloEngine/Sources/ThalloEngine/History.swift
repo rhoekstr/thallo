@@ -52,6 +52,9 @@ public struct History: Codable, Sendable {
     /// A new drawing starts after the step on screen.
     public mutating func startDrawing() { before = at }
 
+    /// The new drawing came to nothing, so the one on screen stays.
+    public mutating func cancelDrawing() { before = nil }
+
     /// The drawing grows, so all its lines become one step.
     public mutating func joinLines() {
         guard let before, steps.indices.contains(at) else { return }

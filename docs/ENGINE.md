@@ -78,9 +78,17 @@ To keep colors looping, copies in turning styles take the color of the **place**
 
 Run its tests with `swift test --package-path ios/ThalloEngine`. They read `fixtures/` and `web/shared/` directly. Any change to the math goes into both engines.
 
+## A close look
+
+`zoom` tells the engine how close the camera will be. The engine does not move the camera: nothing changes place, and at 1 the output is the same as without it. Drawing code does the moving.
+
+- Bloom adds smaller rounds in the middle, whirl adds rounds toward its two points, and disk keeps copies that would have been too small to see. The extra rounds arrive with the last one, so the number of rounds stays the same.
+- The thinnest a line can be is divided by `zoom`.
+- In disk and whirl, copies more than 70 pixels across use lines with four times the points, so curves stay smooth.
+
 ## Checking a port
 
-`fixtures/scenes.json` holds 54 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. Since then, the opacity of the largest round in moving blooms was changed on purpose. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`.
+`fixtures/scenes.json` holds 60 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. Since then, the opacity of the largest round in moving blooms was changed on purpose. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`. The last six have a `zoom` and only the last two moments: bloom, disk and whirl, the three styles that show more up close.
 
 - `strokes` is the input drawing. `sketch` holds the measurements it should give.
 - Shared options are at the top of the file: `defaults` for size and twist, Slate, dark ground, true rainbow, medium line. Each scene adds its own style, copies, `colorBy` and `mix`.

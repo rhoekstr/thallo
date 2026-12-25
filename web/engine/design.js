@@ -10,6 +10,7 @@ export const ORDER=design.styles;
 export const COPIES=design.copies;
 export const NAME={...design.names.styles,...design.names.pens,...design.names.mix,...design.names.by};
 export const TIMING=design.timing;
+export const CAMERA=design.camera; /* how many times closer it can come, and how long the way back takes */
 export const HISTORY=design.history;
 export const SAVING=design.saving; /* small, medium and large: the long side in pixels */
 export const STARTS=shapes.starters;

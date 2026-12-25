@@ -4,6 +4,7 @@ import{paint}from'../draw/paint.js';
 import{A,$,art,lookOf,save}from'./state.js';
 import{ask,settle,finished}from'./stage.js';
 import{leave}from'./overview.js';
+import{goHome}from'./camera.js';
 import{sync,tools,place,look}from'./menus.js';
 
 let timer;
@@ -16,7 +17,7 @@ export function note(now){clearTimeout(timer);const go=()=>{const{H,S}=A;
  now?go():timer=setTimeout(go,350)}
 /* once a drawing grows, all its lines count as one step */
 export function joinSteps(){if(A.from===null)return;const{H}=A,e=H.line[H.i];H.line=[...H.line.slice(0,A.from+1),e];H.i=A.from+1;A.from=null;keep()}
-export function step(d){note(1);const{H}=A,i=H.i+d,e=H.line[i];if(!e)return;H.i=i;A.S={...JSON.parse(e.l),strokes:H.shapes[e.id].strokes,id:e.id};A.grow=0;
+export function step(d){note(1);const{H}=A,i=H.i+d,e=H.line[i];if(!e)return;H.i=i;const was=A.S;A.S={...JSON.parse(e.l),strokes:H.shapes[e.id].strokes,id:e.id};A.grow=0;if(A.S.id!==was.id||A.S.mode!==was.mode)goHome();
  if(A.all&&!A.S.strokes.length)leave();
  if(A.from!==null&&i>A.from&&A.S.strokes.length){A.P=0;A.z=A.vel=0;A.lift=performance.now()}else{A.from=null;A.lift=0}
  sync();if(A.lift)ask();else settle();keep();if(A.open==='hist')strip()}

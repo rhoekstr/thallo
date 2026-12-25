@@ -25,7 +25,7 @@ public struct Scene: Sendable {
         }
         public struct Curve: Sendable {
             public let bend: Bend
-            /// Uses every skip-th point of the drawing's lines, because small copies need fewer.
+            /// Uses every skip-th point of the drawing's lines, because small copies need fewer. 0 is for the finer lines.
             public let skip: Int
             /// Empty when the scene was asked not to bend lines.
             public let lines: Range<Int>

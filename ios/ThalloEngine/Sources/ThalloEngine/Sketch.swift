@@ -43,11 +43,11 @@ public struct Outline: Sendable {
     }
 
     /// The same curve as plain points, for the styles that bend space.
-    var flat: [Point] {
+    func flat(cuts: Int = 6) -> [Point] {
         guard points.count > 2 else { return isClosed ? points + [points[0]] : points }
         return [points[0]] + pieces.flatMap { b, x, y, c in
-            (1 ... 6).map { j in
-                let t = Double(j) / 6, v = 1 - t, start = b * (v * v * v) + x * (3 * v * v * t)
+            (1 ... cuts).map { j in
+                let t = Double(j) / Double(cuts), v = 1 - t, start = b * (v * v * v) + x * (3 * v * v * t)
                 return start + y * (3 * v * t * t) + c * (t * t * t)
             }
         }
@@ -72,6 +72,9 @@ public final class Sketch: Sendable {
     /// Evenly spaced points.
     public let lines: [Line]
     let raw: [[Point]]
+    private let step: Double
+    /// The same lines with four times the points, for a close look.
+    public var fineLines: [Line] { zip(outlines, lines).map { Line(points: resample($0.flat(cuts: 24), every: step / 4), isClosed: $1.isClosed) } }
 
     /// nil when there is nothing drawn.
     public init?(_ strokes: [[Point]]) {
@@ -87,10 +90,10 @@ public final class Sketch: Sendable {
             if p.length < base.length { base = p }
             box.add(p)
         }
-        let middle = box.middle
-        lines = outlines.map { Line(points: resample($0.flat, every: max(0.012, radius * 0.06)), isClosed: $0.isClosed || !hasClosed) }
+        let middle = box.middle, step = max(0.012, radius * 0.06)
+        lines = outlines.map { Line(points: resample($0.flat(), every: step), isClosed: $0.isClosed || !hasClosed) }
         half = lines.lazy.flatMap(\.points).reduce(0.03) { max($0, $1.distance(to: middle)) }
-        (self.radius, self.tipAngle, self.tip, self.base, self.middle) = (radius, tipAngle, tip, base, middle)
+        (self.radius, self.tipAngle, self.tip, self.base, self.middle, self.step) = (radius, tipAngle, tip, base, middle, step)
     }
 }
 

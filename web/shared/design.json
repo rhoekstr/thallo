@@ -81,6 +81,10 @@
   "replayFaster": 1.7,
   "hint": 3600
  },
+ "camera": {
+  "closest": 8,
+  "home": 400
+ },
  "saving": {
   "photo": [1400, 2800, 4096],
   "stillGif": [680, 1400, 2800],

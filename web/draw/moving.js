@@ -7,18 +7,19 @@ import{rdp}from'../engine/sketch.js';
 import{scene}from'../engine/scene.js';
 import{TIMING}from'../engine/design.js';
 import{period,loopLength,turnBy,pos,SEEDS,FLY}from'../engine/motion.js';
-import{edgePath,outline}from'./svg.js';
+import{edgePath,outline,pageOf}from'./svg.js';
 
 /* moments noted down in a stretch. Between them everything moves in straight lines */
 const STEPS={bloom:24,kaleido:8,shrink:8,edges:8,sunflower:12,branches:24,dragon:48,whirl:12,disk:32};
 const LARGEST=4e6; /* characters. The bent styles draw their lines with fewer points rather than pass it */
-const deg=r=>f2(r*180/Math.PI),f1=v=>+v.toFixed(1),thick=v=>+v.toPrecision(3);
+const deg=r=>f2(r*180/Math.PI),thick=v=>+v.toPrecision(3);
 
-export function toMovingSVG(S,w,h){
+export function toMovingSVG(S,w,h,cam={}){
+ const{zoom=1}=cam,f1=zoom>2?f2:v=>+v.toFixed(1); /* what is a small slip from afar shows up close */
  const stretch=S.mode==='sunflower'?1/SEEDS:period(S),loop=loopLength(S),rounds=Math.max(1,Math.round(loop/stretch)),from=S.mode==='disk'?.5/FLY:0; /* the disk starts halfway between two tiles, so it never switches tiles on the way */
  /* every length is a whole number of stretches, so nothing drifts apart */
  const beat=+(stretch/TIMING.roundsPerSecond).toFixed(4),whole=+(beat*rounds).toFixed(4),steps=STEPS[S.mode];
- const at=(z,every)=>scene({S,P:1e3,z,every},w,h),all=()=>true;
+ const at=(z,every)=>scene({S,P:1e3,z,zoom,every},w,h),all=()=>true;
  /* from just after the stretch starts to just before it ends */
  const times=(k=0)=>Array.from({length:steps+1},(_,i)=>from+stretch*k+1e-7+(stretch-2e-7)*i/steps);
  const first=at(times()[0],all),far=first.far,t=tokens(S),fill=first.fill,paint=fill?'fill':'stroke',cut=far?'#000':t[0];
@@ -27,7 +28,7 @@ export function toMovingSVG(S,w,h){
  const animate=(name,values,dur,jump)=>values.every(v=>v===values[0])?'':`<animate attributeName="${name}" values="${values.join(';')}"${jump?' calcMode="discrete"':''} ${timing(dur)}/>`;
  const move=(type,values,dur,{add,jump}={})=>`<animateTransform attributeName="transform" type="${type}" values="${values.join(';')}"${jump?' calcMode="discrete"':''}${add?' additive="sum"':''} ${timing(dur)}/>`;
  /* as few of the moments as will do, evenly spaced, with nothing further off than slack in between */
- const few=(rows,slack)=>{const n=rows.length-1;for(let k=1;k<n;k++){if(n%k)continue;const gap=n/k;
+ const few=(rows,far)=>{const slack=far/zoom,n=rows.length-1;for(let k=1;k<n;k++){if(n%k)continue;const gap=n/k;
    if(rows.every((r,i)=>{const lo=Math.min(k-1,Math.floor(i/gap))*gap,a=rows[lo],b=rows[lo+gap],f=(i-lo)/gap;return r.every((v,j)=>Math.abs(v-lerp(a[j],b[j],f))<slack)}))return gap}
   return 1};
  const thin=(rows,slack)=>{const gap=few(rows,slack);return rows.filter((_,i)=>i%gap===0)};
@@ -95,23 +96,27 @@ export function toMovingSVG(S,w,h){
 
  /* bent copies. Space bends little across a small one, so it can reuse the drawing like any other copy. A large one has every line written out at every moment */
  function bent(){
-  const seen=new Set();for(const z of times())for(const c of at(z,all).curves)if(c.seen)seen.add(c.id);
-  const{lines,M,R}=first.k,list=times().map(z=>at(z,i=>seen.has(i)).curves),e=1e-3;let used=false;
+  const{M,R}=first.k,[vx,vy,vw,vh]=pageOf(cam,w,h);
+  /* up close most copies are off the page, so only those on it, or about to be, are written */
+  const inView=c=>{if(!c.seen||zoom===1)return c.seen;const[x,y]=c.to(M[0],M[1]),e=c.s*R*2+vw*.1;return x+e>vx&&x-e<vx+vw&&y+e>vy&&y-e<vy+vh};
+  const curves=(z,some)=>at(z,some).curves.map(c=>({...c,seen:inView(c)}));
+  const seen=new Set();for(const z of times())for(const c of curves(z,all))if(c.seen)seen.add(c.id);
+  const lines=zoom>1?first.k.fine():first.k.lines,list=times().map(z=>curves(z,i=>seen.has(i))),e=1e-3;let used=false;
   const poses=tr=>{let last=0;return tr.map(({to})=>{const p=to(M[0],M[1]),a=to(M[0]-e,M[1]),b=to(M[0]+e,M[1]),x=(b[0]-a[0])/2/e,y=(b[1]-a[1])/2/e;last+=((Math.atan2(y,x)-last)%TAU+TAU*1.5)%TAU-Math.PI;return{p,r:last,x,y,s:Math.hypot(x,y)}})};
-  const close=(tr,pose)=>tr.every(({to,seen},i)=>!seen||lines.every(l=>l.every((q,j)=>{if(j%4)return true;const{p,x,y}=pose[i],u=q[0]-M[0],v=q[1]-M[1],t=to(q[0],q[1]);return Math.abs(p[0]+x*u-y*v-t[0])<.7&&Math.abs(p[1]+y*u+x*v-t[1])<.7})));
+  const close=(tr,pose)=>tr.every(({to,seen},i)=>!seen||lines.every(l=>l.every((q,j)=>{if(j%4)return true;const{p,x,y}=pose[i],u=q[0]-M[0],v=q[1]-M[1],t=to(q[0],q[1]);return Math.abs(p[0]+x*u-y*v-t[0])<.7/zoom&&Math.abs(p[1]+y*u+x*v-t[1])<.7/zoom})));
   /* the points of a line that make a visible difference at some moment */
   const shape=(l,tr,slack)=>{const keep=new Set();for(let i=0;i<=steps;i+=steps/4)if(tr[i].seen)for(const p of rdp(l.map((q,j)=>[...tr[i].to(q[0],q[1]),j]),slack))keep.add(p[2]);return l.filter((_,j)=>keep.has(j)||!j||j===l.length-1)};
   const write=rough=>list[0].map((c,i)=>{const tr=track(list,i),size=Math.max(...tr.map(c=>c.seen?c.s:0))*R,show=size<40?'':animate('visibility',tr.slice(0,-1).map(c=>c.seen?'visible':'hidden'),beat,true),tint=color(paint,[tr.map(c=>c.c)]),pose=poses(tr);
    if(close(tr,pose)){used=true;const wide=tr.map((c,i)=>[c.lw/pose[i].s]);return`<use href="#s" ${paint}="${c.c}" stroke-width="${thick(wide[0][0])}">${travel(pose.map(o=>o.p),pose.map(o=>[deg(o.r)]),pose.map(o=>[o.s]))}${slim('stroke-width',wide,wide[0][0]*.1,v=>thick(v[0]))}${tint}${show}</use>`}
    const wide=slim('stroke-width',tr.map(c=>[c.lw]),.1,v=>f1(v[0]));
-   const d=want=>{const some=lines.filter(l=>want===undefined||!!l.closed===want).map(l=>shape(l,tr,.3*rough)),rows=thin(tr.map(({to})=>some.flatMap(l=>l.flatMap(p=>to(p[0],p[1]).map(v=>clamp(v,-9999,9999))))),.4);
+   const d=want=>{const some=lines.filter(l=>want===undefined||!!l.closed===want).map(l=>shape(l,tr,.3*rough/zoom)),rows=thin(tr.map(({to})=>some.flatMap(l=>l.flatMap(p=>to(p[0],p[1]).map(v=>clamp(v,-9999,9999))))),.4);
     const v=rows.map(r=>{let j=0;return some.map(l=>'M'+l.map(()=>f1(r[j++])+' '+f1(r[j++])).join(' ')).join('')});return`d="${v[0]}">${animate('d',v,beat)}`};
    return fill?`<g stroke-width="${f1(c.lw)}">${wide}${show}<path fill="${c.c}" ${d(true)}${tint}</path>${lines.some(l=>!l.closed)?`<path fill="none" ${d(false)}</path>`:''}</g>`:`<path stroke="${c.c}" stroke-width="${f1(c.lw)}" ${d()}${tint}${wide}${show}</path>`}).join('');
   let art=write(1);for(let rough=1.5;art.length>LARGEST&&rough<6;rough*=1.5)art=write(rough);
   return[used?drawing().replace(' id="s"',` id="s" transform="translate(${f3(-M[0])} ${f3(-M[1])})"`):'',line(art)]}
 
  let[defs,art]=first.edges?edges():first.curves?bent():S.mode==='kaleido'?rosettes():S.mode==='shrink'?shrink():S.mode==='branches'?branches():loose();
- const page=`x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"`;
+ const[px,py,pw,ph]=pageOf(cam,w,h),page=`x="${px}" y="${py}" width="${pw}" height="${ph}"`;
  if(far){const grads=Array.from({length:49},(_,i)=>scene({S,P:0,z:from+1e-7+loop*i/48},w,h).grad);
   defs+=`<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${f2(first.cor)}">${first.grad.map((s,i)=>`<stop offset="${f3(s[0])}" stop-color="${grads[0][i][1]}">${animate('stop-color',grads.map(g=>g[i][1]),whole)}</stop>`).join('')}</radialGradient><mask id="m" maskUnits="userSpaceOnUse" ${page}>${art}</mask>`;art=`<rect ${page} fill="url(#g)" mask="url(#m)"/>`}
- return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-w/2} ${-h/2} ${w} ${h}" width="${w}" height="${h}"><defs>${defs}</defs><rect ${page} fill="${t[0]}"/>${art}</svg>`}
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${px} ${py} ${pw} ${ph}" width="${w}" height="${h}"><defs>${defs}</defs><rect ${page} fill="${t[0]}"/>${art}</svg>`}

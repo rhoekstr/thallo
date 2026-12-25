@@ -20,6 +20,8 @@ import UIKit
     /// What is being saved and how much is done, and how the last save went.
     var saving: (control: Control, part: Double)?
     var verdict: Verdict?
+    /// The page about awryLabs is open.
+    var isShowingAbout = false
 
     @ObservationIgnored let design: Design
     @ObservationIgnored let starters: Starters
@@ -46,6 +48,11 @@ import UIKit
     @ObservationIgnored private(set) var motion = 0.0
     @ObservationIgnored private var speed = 0.0
     @ObservationIgnored private var lastFrame = 0.0
+    @ObservationIgnored private(set) var camera = Camera.home
+    /// The camera's way back to the whole piece, while it lasts.
+    @ObservationIgnored private var wayBack: (from: Camera, at: Double)?
+    /// What a new drawing replaced, until its first line is done.
+    @ObservationIgnored private var before: (strokes: [[Point]], growth: Double?, motion: Double, camera: Camera)?
     @ObservationIgnored private var all: AllStyles?
     @ObservationIgnored private var store: Store?
     /// A step waiting for a drag to end.
@@ -97,16 +104,17 @@ import UIKit
             motion += step * timing.roundsPerSecond * speed
         }
         lastFrame = time
+        glide(at: time)
         let scene = makeScene()
         if let scene { rounds = Double(scene.rounds) }
         let isInviting = strokes.isEmpty && line == nil && !isStill
-        let picture = Picture(scene: scene, sketch: sketch, ground: design.palette(look)[0], marks: marks(at: time), size: layout.size.vector, pixels: density)
-        return Frame(content: .picture(picture), needsAnother: pace != nil || liftedAt != nil || (isCalm && (isMotionOn || speed > 0)) || isInviting)
+        let picture = Picture(scene: scene, sketch: sketch, ground: design.palette(look)[0], marks: marks(at: time), size: layout.size.vector, pixels: density, camera: camera)
+        return Frame(content: .picture(picture), needsAnother: wayBack != nil || pace != nil || liftedAt != nil || (isCalm && (isMotionOn || speed > 0)) || isInviting)
     }
 
     private func makeScene() -> Scene? {
         guard let sketch else { return nil }
-        return engine.scene(sketch, look, growth: growth, motion: motion, width: layout.size.width, height: layout.size.height, bendsLines: false)
+        return engine.scene(sketch, look, growth: growth, motion: motion, zoom: camera.zoom, width: layout.size.width, height: layout.size.height, bendsLines: false)
     }
     private func measure() { if let scene = makeScene() { rounds = Double(scene.rounds) } }
     private func stopGrowing() { pace = nil; if isGrowing { isGrowing = false } }
@@ -120,6 +128,7 @@ import UIKit
         liftedAt = nil
         if all != nil { stopGrowing(); settle(); return }
         startOver()
+        goHome()
         measure()
         if isStill { growth = rounds; restedAt = now; stopGrowing() } else {
             let t = design.timing
@@ -144,6 +153,7 @@ import UIKit
     func resize(_ size: CGSize, safeArea: UIEdgeInsets) {
         guard size.width > 0, size.height > 0, layout.size != size || layout.safeArea != safeArea else { return }
         layout = Layout(size: size, safeArea: safeArea)
+        aim(from: camera, zoom: camera.zoom)
         all?.last = -1
         if liftedAt != nil || pace != nil || strokes.isEmpty { ask() } else { settle() }
     }
@@ -160,7 +170,14 @@ import UIKit
 
     /// A new line after growth has started begins a new drawing. Within the pause it adds to this one.
     func startLine(_ p: Point) {
-        if liftedAt == nil || !history.isDrawing { note(); history.startDrawing(); strokes = [] }
+        before = nil
+        if liftedAt == nil || !history.isDrawing {
+            note()
+            before = (strokes, pace == nil ? growth : nil, motion, camera)
+            history.startDrawing()
+            strokes = []
+            goHome(atOnce: true)
+        }
         stopGrowing()
         startOver()
         line = [p]
@@ -176,16 +193,48 @@ import UIKit
     func endLine() {
         guard let line else { return }
         strokes.append(line)
-        cancelLine()
+        before = nil
+        dropLine()
         startOver()
         liftedAt = now
         note()
     }
-    func cancelLine() { line = nil; isDrawing = false; remeasure() }
+    /// A second finger came down, so the line was half of a pinch. Whatever it had cleared comes back.
+    func cancelLine() {
+        guard let before else { dropLine(); return }
+        self.before = nil
+        history.cancelDrawing()
+        strokes = before.strokes
+        dropLine()
+        camera = before.camera
+        measure()
+        (growth, motion) = (before.growth ?? rounds, before.motion)
+    }
+    private func dropLine() { line = nil; isDrawing = false; remeasure() }
     private func remeasure() {
         sketch = Sketch(strokes + (line.map { [$0] } ?? []))
         if hasDrawing != !strokes.isEmpty { hasDrawing = !strokes.isEmpty }
         ask()
+    }
+
+    // MARK: The camera
+
+    /// From a view, zoom while the piece under one spot goes with it to another. Spots are in points from the middle of the screen.
+    func aim(from view: Camera, zoom: Double, at spot: Point = .zero, to end: Point? = nil) {
+        wayBack = nil
+        camera = view.aimed(zoom: zoom, at: spot, to: end, screen: layout.size, closest: design.camera.closest)
+        ask()
+    }
+    /// Back to the whole piece, gently or at once.
+    private func goHome(atOnce: Bool = false) {
+        if atOnce || isStill || camera.isHome { (camera, wayBack) = (.home, nil) } else if wayBack == nil { wayBack = (camera, now) }
+        ask()
+    }
+    private func glide(at time: Double) {
+        guard let wayBack else { return }
+        let left = 1 - min(1, max(0, (time - wayBack.at) / (design.camera.home / 1000)))
+        camera = wayBack.from.part(left * left * left)
+        if left == 0 { self.wayBack = nil }
     }
 
     // MARK: Size and twist
@@ -208,11 +257,11 @@ import UIKit
     var knob: Point? {
         guard menu == .style, !strokes.isEmpty, all == nil else { return nil }
         let dial = layout.filled(design, look).dial, r = unit * (0.22 + 0.6 * look.size) * dial.scale, a = look.twist * 2 * .pi - .pi / 2
-        return Point(cos(a) * r, sin(a) * r + dial.y)
+        return Point(cos(a) * r, sin(a) * r) + dial.middle
     }
     /// Distance is size, angle is twist.
     func dragKnob(to p: Point) {
-        let dial = layout.filled(design, look).dial, d = Point(p.x, p.y - dial.y)
+        let dial = layout.filled(design, look).dial, d = p - dial.middle
         tune(size: (d.size / unit / dial.scale - 0.22) / 0.6, twist: (atan2(d.y, d.x) + .pi / 2) / (2 * .pi))
     }
 
@@ -258,6 +307,7 @@ import UIKit
         case .redo: step(1)
         case .reset: history.isMotionOn = true; regrow { $0 = design.defaults }; store?.save(history)
         case .savePhoto, .saveMovie: save(control)
+        case .about: isShowingAbout = true
         }
     }
 
@@ -276,9 +326,11 @@ import UIKit
 
     private func step(_ d: Int) {
         note()
+        let old = (strokes, look.style)
         guard history.move(by: d) != nil else { return }
         stopGrowing()
         show()
+        if old != (strokes, look.style) { goHome() }
         if strokes.isEmpty { leaveAll() }
         if history.isDrawing { startOver(); liftedAt = now } else { liftedAt = nil; settle() }
         store?.save(history)
@@ -291,7 +343,7 @@ import UIKit
     }
 
     /// Goes back to a look tried earlier on this drawing.
-    func pick(_ look: Look) { restyle { $0 = look } }
+    func pick(_ look: Look) { if look.style != self.look.style { goHome() }; restyle { $0 = look } }
 
     private struct Thumbnail: Hashable { let shape: Int, look: Look, side, pixels: Double }
     /// One look on this drawing as a small square, with heavier lines.
@@ -314,6 +366,7 @@ import UIKit
         if liftedAt != nil || pace != nil { begin() }
         stopGrowing()
         growth = rounds
+        wayBack = nil
         if all == nil { all = AllStyles(center: design.styles.firstIndex(of: look.style) ?? 0) } else { all?.goal = 0 }
         (isSeeingAll, lastFrame) = (true, now)
         ask()
@@ -326,6 +379,7 @@ import UIKit
         all?.center = design.styles.firstIndex(of: style) ?? 0
         all?.goal = 1
         isAtTiles = false
+        if style != look.style { camera = .home }
         look.style = style
         lastFrame = now
         note()
@@ -348,20 +402,22 @@ import UIKit
         }
         if way != 0 { view.zoom = isStill ? view.goal : way > 0 ? min(1, view.zoom + step / 0.5) : max(0, view.zoom - step / 0.5) }
 
-        let full = AllStyles.boxes(layout.size, isSide: layout.isSide), seen = view.seen(full, width: w), palette = design.palette(look), e = view.eased
-        func scene(_ i: Int, bolder: Double) -> Scene {
+        let full = AllStyles.boxes(layout.size, clear: layout.clear), seen = view.seen(full, width: w), palette = design.palette(look), e = view.eased
+        if view.zoom == 0 { camera = .home }
+        let near = camera.part(e)
+        func scene(_ i: Int, bolder: Double, zoom: Double = 1) -> Scene {
             var look = look
             look.style = design.styles[i]
-            return engine.finished(sketch, look, motion: motion, bolder: bolder, width: w, height: h, bendsLines: false)
+            return engine.finished(sketch, look, motion: motion, bolder: bolder, zoom: zoom, width: w, height: h, bendsLines: false)
         }
         // while things move, a few tiles a frame keep up; while the camera flies, one
         let turns = view.last < 0 ? 9 : speed > 0 ? (way != 0 ? 1 : 3) : min(3, view.stale)
         let fresh = (0 ..< turns).map { _ in view.last = (view.last + 1) % 9; return (place: view.last, scene: scene(view.last, bolder: 2)) }
         view.stale = max(0, view.stale - turns)
-        var chosen: (place: Int, scene: Scene)?
+        var chosen: (place: Int, scene: Scene, camera: Camera)?
         if e > 0 {
-            let scene = scene(view.center, bolder: 2 - e)
-            chosen = (view.center, scene)
+            let scene = scene(view.center, bolder: 2 - e, zoom: near.zoom)
+            chosen = (view.center, scene, near)
             rounds = Double(scene.rounds); growth = rounds
         }
         all = view
@@ -397,7 +453,7 @@ import UIKit
             }
         }
         if let knob {
-            let middle = Point(0, layout.filled(design, look).dial.y), r = (knob - middle).size, a = atan2(knob.y - middle.y, knob.x)
+            let middle = layout.filled(design, look).dial.middle, d = knob - middle, r = d.size, a = atan2(d.y, d.x)
             dashes([middle, knob] + (look.style == .edges ? [] : arc(middle, r, from: a, turn: 2 * .pi)), on: 2, off: 6, width: 1.5, alpha: 0.55)
             dot(knob, 17, 0.75, t[0])
             out.append(Mark(points: arc(knob, 17, from: 0, turn: 2 * .pi), width: 2.5, color: ink, alpha: 1))
@@ -436,8 +492,8 @@ extension CGSize {
 #if DEBUG
 extension Studio {
     /// For checks: THALLO_DEMO names a file with a drawing, a look, a menu, and a moment to hold still at.
-    /// looks fills the history first. zoom opens the view of every style, from 0 for all the tiles to 1 for the whole screen.
-    private struct Demo: Decodable { let strokes: [[Point]]; let look: Look; var menu: Menu?; var growth, motion, zoom: Double?; var isMoving: Bool?; var looks: [Look]? }
+    /// camera is its zoom, x and y. looks fills the history first. zoom opens the view of every style, from 0 for all the tiles to 1 for the whole screen.
+    private struct Demo: Decodable { let strokes: [[Point]]; let look: Look; var menu: Menu?; var growth, motion, zoom: Double?; var isMoving: Bool?; var looks: [Look]?; var camera: [Double]? }
 
     private func loadDemo() -> Bool {
         guard let path = ProcessInfo.processInfo.environment["THALLO_DEMO"], let data = FileManager.default.contents(atPath: path), let demo = try? JSONDecoder().decode(Demo.self, from: data) else { return false }
@@ -449,6 +505,7 @@ extension Studio {
         measure()
         (growth, motion) = (demo.growth ?? rounds, demo.motion ?? 0)
         isHeld = demo.growth != nil
+        if let c = demo.camera, c.count == 3 { camera = Camera(zoom: c[0], x: c[1], y: c[2]) }
         if let zoom = demo.zoom {
             all = AllStyles(zoom: zoom, goal: isHeld ? zoom : 0, center: design.styles.firstIndex(of: look.style) ?? 0)
             isSeeingAll = true

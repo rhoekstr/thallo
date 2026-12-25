@@ -34,7 +34,7 @@ private func sameColor(_ got: RGB, _ want: RGB, _ what: String, _ at: SourceLoca
         (look.style, look.copies, look.rainbow, look.colorBy, look.mix) = (entry.mode, entry.copies, .full, entry.colorBy, entry.mix)
         near(look.period, entry.period, "period", 1e-4); near(look.loopLength, entry.loop, "loop", 1e-4)
         for moment in entry.cases {
-            let scene = engine.scene(sketch, look, growth: moment.progress, motion: moment.z, width: entry.width, height: entry.height)
+            let scene = engine.scene(sketch, look, growth: moment.progress, motion: moment.z, zoom: entry.zoom ?? 1, width: entry.width, height: entry.height)
             if moment.name == "grown" { #expect(scene.rounds == entry.rounds) }
             check(scene, moment)
         }

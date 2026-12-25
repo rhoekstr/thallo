@@ -14,7 +14,7 @@ extension Studio {
     func save(_ control: Control) {
         guard let sketch, hasDrawing else { judge(control, false, "Draw something first"); return }
         guard saving == nil else { return }
-        let look = look, size = layout.size
+        let look = look, size = layout.size, camera = camera
         saving = (control, 0)
         Task {
             defer { saving = nil }
@@ -25,9 +25,9 @@ extension Studio {
             do {
                 if control == .saveMovie {
                     say("Making the video")
-                    try await writeMovie(sketch, looped(sketch, look, size), size, to: file)
+                    try await writeMovie(sketch, looped(sketch, look, size), size, camera, to: file)
                 } else {
-                    let picture = try await photo(sketch, look, size)
+                    let picture = try await photo(sketch, look, size, camera)
                     try await Self.write(picture.pixels, width: picture.width, to: file)
                 }
                 try await Self.addToPhotos(file, isMovie: control == .saveMovie)
@@ -64,13 +64,13 @@ extension Studio {
 
     // MARK: Making files
 
-    /// The piece as it is now, with every round grown and nothing on top. In the all-styles view, the whole sheet.
-    private func photo(_ sketch: Sketch, _ look: Look, _ size: CGSize) async throws -> (pixels: [UInt32], width: Int) {
+    /// The piece as it is now, as close as the camera is, with every round grown and nothing on top. In the all-styles view, the whole sheet.
+    private func photo(_ sketch: Sketch, _ look: Look, _ size: CGSize, _ camera: Camera) async throws -> (pixels: [UInt32], width: Int) {
         guard let renderer else { throw ArtRenderer.Trouble.interrupted }
         let pixels = min(4, max(1.5, 2800 / max(size.width, size.height))), width = Int((size.width * pixels).rounded()), palette = design.palette(look), full = size.vector
-        func scene(_ look: Look, bolder: Double = 1) -> Scene { pictures.finished(sketch, look, motion: motion, bolder: bolder, width: size.width, height: size.height, bendsLines: false) }
-        guard isSeeingAll else { return (try await renderer.pixels(of: Picture(scene: scene(look), sketch: sketch, ground: palette[0], size: full, pixels: pixels)), width) }
-        let boxes = AllStyles.boxes(size, isSide: layout.isSide, isBare: true)
+        func scene(_ look: Look, bolder: Double = 1, zoom: Double = 1) -> Scene { pictures.finished(sketch, look, motion: motion, bolder: bolder, zoom: zoom, width: size.width, height: size.height, bendsLines: false) }
+        guard isSeeingAll else { return (try await renderer.pixels(of: Picture(scene: scene(look, zoom: camera.zoom), sketch: sketch, ground: palette[0], size: full, pixels: pixels, camera: camera)), width) }
+        let boxes = AllStyles.boxes(size)
         let fresh = design.styles.enumerated().map { i, style in var look = look; look.style = style; return (place: i, scene: scene(look, bolder: 2)) }
         return (try await renderer.pixels(of: Sheet(fresh: fresh, boxes: boxes, corner: 14, tilePixels: boxes[0].width * pixels / size.width, sketch: sketch, ground: palette[1], tileGround: palette[0], size: full, pixels: pixels)), width)
     }
@@ -88,33 +88,33 @@ extension Studio {
     }
 
     /// The finished piece at one moment of its motion.
-    private func still(_ sketch: Sketch, _ look: Look, _ size: CGSize, _ pixels: Double, at z: Double) async throws -> [UInt32] {
+    private func still(_ sketch: Sketch, _ look: Look, _ size: CGSize, _ camera: Camera, _ pixels: Double, at z: Double) async throws -> [UInt32] {
         guard let renderer else { throw ArtRenderer.Trouble.interrupted }
         // the chip refuses work while the app is away, so wait, and draw a refused frame again
         for _ in 0 ..< 5 {
             while UIApplication.shared.applicationState == .background { try await Task.sleep(for: .milliseconds(200)) }
-            let scene = pictures.scene(sketch, look, growth: 1e6, motion: z, width: size.width, height: size.height, bendsLines: false)
-            if let still = try? await renderer.pixels(of: Picture(scene: scene, sketch: sketch, ground: design.palette(look)[0], size: size.vector, pixels: pixels)) { return still }
+            let scene = pictures.scene(sketch, look, growth: 1e6, motion: z, zoom: camera.zoom, width: size.width, height: size.height, bendsLines: false)
+            if let still = try? await renderer.pixels(of: Picture(scene: scene, sketch: sketch, ground: design.palette(look)[0], size: size.vector, pixels: pixels, camera: camera)) { return still }
             try await Task.sleep(for: .milliseconds(200))
         }
         throw ArtRenderer.Trouble.interrupted
     }
 
     /// Frame i of one loop. Overlapping copies swap places over a turn, so in some styles the last frames melt into the start.
-    private func frame(_ i: Int, of count: Int, melting fade: Int, _ sketch: Sketch, _ look: Look, _ size: CGSize, _ pixels: Double) async throws -> LoopFrame {
+    private func frame(_ i: Int, of count: Int, melting fade: Int, _ sketch: Sketch, _ look: Look, _ size: CGSize, _ camera: Camera, _ pixels: Double) async throws -> LoopFrame {
         let at = look.loopLength * Double(i) / Double(count), late = [.kaleido, .shrink, .branches].contains(look.style) ? Double(i - (count - fade)) / Double(fade) : 0
-        return LoopFrame(top: try await still(sketch, look, size, pixels, at: at), under: late > 0 ? try await still(sketch, look, size, pixels, at: at - look.loopLength) : nil, amount: late)
+        return LoopFrame(top: try await still(sketch, look, size, camera, pixels, at: at), under: late > 0 ? try await still(sketch, look, size, camera, pixels, at: at - look.loopLength) : nil, amount: late)
     }
 
     /// Whole loops at 60 frames a second, as many as it takes to last eight seconds, since a video plays once in most places.
-    private func writeMovie(_ sketch: Sketch, _ look: Look, _ size: CGSize, to file: URL) async throws {
+    private func writeMovie(_ sketch: Sketch, _ look: Look, _ size: CGSize, _ camera: Camera, to file: URL) async throws {
         // video needs even sides, so the picture is stretched by less than a pixel
         func even(_ v: Double) -> Int { Int((v / 2).rounded()) * 2 }
         let scale = 1920 / max(size.width, size.height), width = even(size.width * scale), height = even(size.height * scale), full = CGSize(width: Double(width) / scale, height: Double(height) / scale)
         let seconds = look.loopLength / design.timing.roundsPerSecond, count = max(60, Int((seconds * 60).rounded())), loops = max(1, Int((8 / seconds).rounded(.up)))
         let maker = try MovieMaker(width: width, height: height, file: file)
         for i in 0 ..< count * loops {
-            try await maker.add(try await frame(i % count, of: count, melting: 36, sketch, look, full, scale))
+            try await maker.add(try await frame(i % count, of: count, melting: 36, sketch, look, full, camera, scale))
             saving = (.saveMovie, Double(i + 1) / Double(count * loops))
         }
         try await maker.finish()

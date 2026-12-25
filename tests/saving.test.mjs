@@ -25,3 +25,7 @@ test('MP4 wrapper',()=>{
  assert.deepEqual([v.getUint16(find('avc1mp4')<0?0:find('avcC')-54),v.getUint16(find('avcC')-52)],[640,1280])});
 
 test('three sizes for each kind, small to large',()=>{for(const[k,v]of Object.entries(SAVING)){assert.equal(v.length,3,k);assert.ok(v[0]<v[1]&&v[1]<v[2],k)}});
+
+/* up close, a style with thousands of copies must not write out the ones off the page */
+for(const mode of ORDER)test(`moving SVG of ${mode} up close shows the camera's part and stays small`,()=>{const svg=toMovingSVG({...base,mode,strokes:STARTS[0]},800,500,{zoom:4,x:-500,y:120});
+ assert.match(svg,/viewBox="25 -92.5 200 125" width="800" height="500"/);assert.ok(svg.length<8e6,`${svg.length} characters`);assert.doesNotMatch(svg,/NaN|undefined|Infinity/)});

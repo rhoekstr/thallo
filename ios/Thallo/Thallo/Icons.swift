@@ -62,6 +62,17 @@ extension Icon {
     static let redo = Icon("M16 5l4.500 4.500L16 14M20 9.500H10a5.500 5.500 0 0 0 0 11h3")
     static let reset = Icon([Layer(path: Path(svg: "M20.300 8.800A9 9 0 1 0 21 12M20.800 3.600v5.300h-5.300")), Layer(path: circle(12, 12, 2.2), line: nil, fill: .ink)])
     static let photo = Icon([Layer(path: screen), Layer(path: circle(8, 9.5, 1.8)), Layer(path: Path(svg: "M3 17l5.500-4.500 4 3 4-4.500 5 5"))])
+    /// The awryLabs logo, a slanted Georgia "a" on a tile, as in the website's favicon.svg but in the theme's colors.
+    static let awryLabs: Icon = {
+        let font = CTFontCreateWithName("Georgia-Italic" as CFString, 24, nil), size = 20.0 / 32
+        var letter: UniChar = 97, glyph = CGGlyph(), advance = CGSize.zero
+        CTFontGetGlyphsForCharacters(font, &letter, &glyph, 1)
+        CTFontGetAdvancesForGlyphs(font, .horizontal, &glyph, &advance, 1)
+        // the favicon is 32 wide with the letter centered on a baseline at 24
+        var place = CGAffineTransform(translationX: 2, y: 2).scaledBy(x: size, y: size).translatedBy(x: 16 - advance.width / 2, y: 24).scaledBy(x: 1, y: -1)
+        let a = CTFontCreatePathForGlyph(font, glyph, &place).map { Path($0) } ?? Path()
+        return Icon([Layer(path: Path(roundedRect: CGRect(x: 2, y: 2, width: 20, height: 20), cornerRadius: 7 * size), line: nil, fill: .ink), Layer(path: a, line: nil, fill: .ground)])
+    }()
     static let movie = Icon([Layer(path: box(2, 6, 13.5, 12, 3)), Layer(path: Path(svg: "M15.500 10.700 21.500 7.200v9.600l-6-3.500"))])
     private static let screen = box(2.5, 4, 19, 16, 3)
     private static func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ radius: Double) -> Path { Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: radius, style: .circular) }

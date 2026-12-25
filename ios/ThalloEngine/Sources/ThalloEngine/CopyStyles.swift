@@ -8,10 +8,10 @@ extension Engine {
         let (look, P, z, U, R) = (run.look, run.growth, run.motion, run.unit, run.sketch.radius)
         let g = look.growth, twist = look.twistAngle, whole = z.rounded(.down)
         func rounds(_ reach: Double) -> Int { Int(clamp((log(reach) / log(g)).rounded(.up), 0, 40)) }
-        let up = rounds(run.reach * (look.pen == .fill ? 1.8 : 1.35) / (R * U)), down = rounds(R * U / 4)
+        let up = rounds(run.reach * (look.pen == .fill ? 1.8 : 1.35) / (R * U)), last = max(up, rounds(R * U / 4)), down = rounds(R * U * run.zoom / 4)
         var out: [Placed] = []
         for m in stride(from: up, through: -down - (z > 0 ? 1 : 0), by: -1) {
-            let p = m != 0 && z == 0 ? ease(P - Double(abs(m))) : 1
+            let p = m != 0 && z == 0 ? ease(P - Double(min(abs(m), last))) : 1
             guard p > 0 else { continue }
             let q = Double(m) - Double(m.signum()) * (1 - p) + z - whole
             // lines near the center stay on screen however large they get, so the largest round fades out before it goes
@@ -21,7 +21,7 @@ extension Engine {
                 out.append(Placed(x: 0, y: 0, scale: U * pow(g, q), rotation: r + q * twist, round: m - Int(whole), index: i, count: run.n, alpha: alpha))
             }
         }
-        return (out, 1 + max(up, down))
+        return (out, 1 + last) // the extra rounds of a close look come with the last one, so the count stays the same
     }
 
     func kaleido(_ run: Run) -> Copies {

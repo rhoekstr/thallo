@@ -6,7 +6,7 @@ using namespace metal;
 constant int kind [[function_constant(0)]]; /* 0 copies, 1 disk, 2 whirl, 3 loose pieces of line */
 struct Corner { float2 from, to, push; float end, isOutline; };
 struct Stamp { float2 a, b, c; float width, extra; uint color, order; };
-struct Screen { float2 toClip, center, middle; float turn, radius, unit, reach; uint ground, isTall, usesGradient; };
+struct Screen { float2 toClip, center, middle, pan; float turn, radius, unit, reach, zoom; uint ground, isTall, usesGradient; };
 struct Out { float4 position [[position]]; float2 place; float4 color [[flat]]; float usesGradient [[flat]]; };
 
 static float2 times(float2 p, float2 q) { return float2(p.x * q.x - p.y * q.y, p.x * q.y + p.y * q.x); }
@@ -29,8 +29,9 @@ static float2 place(float2 p, const device Stamp &s, constant Screen &v) {
     return s.b.y < 1.0 ? mix(p * v.unit, r, s.b.y) : r;
 }
 
+/* the camera comes last, so the gradient stays with the art */
 static Out finish(float2 p, float4 color, bool gradient, float z, constant Screen &v) {
-    Out o; o.position = float4(p * v.toClip, z, 1); o.place = p; o.color = color; o.usesGradient = gradient; return o;
+    Out o; o.position = float4((p * v.zoom + v.pan) * v.toClip, z, 1); o.place = p; o.color = color; o.usesGradient = gradient; return o;
 }
 
 vertex Out stampCorner(uint id [[vertex_id]], uint which [[instance_id]], const device Stamp *stamps [[buffer(0)]], constant Screen &v [[buffer(1)]], const device Corner *corners [[buffer(2)]]) {
@@ -54,7 +55,7 @@ vertex Out fanCorner(uint id [[vertex_id]], const device Stamp *stamps [[buffer(
     return finish(times(p - v.center, float2(cos(v.turn), sin(v.turn))) + v.center, 0, false, 0.5, v);
 }
 vertex Out coverCorner(uint id [[vertex_id]], constant Screen &v [[buffer(1)]], constant uint &color [[buffer(0)]]) {
-    return finish((float2(id & 1, id >> 1) * 4.0 - 1.0) / v.toClip, unpack_unorm4x8_to_float(color), v.usesGradient, depth(0, false), v);
+    return finish(((float2(id & 1, id >> 1) * 4.0 - 1.0) / v.toClip - v.pan) / v.zoom, unpack_unorm4x8_to_float(color), v.usesGradient, depth(0, false), v);
 }
 
 fragment float4 paint(Out in [[stage_in]], constant Screen &v [[buffer(1)]], constant uint *gradient [[buffer(2)]]) {

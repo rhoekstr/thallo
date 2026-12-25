@@ -27,6 +27,7 @@ extension Studio {
         case .reset: "Reset options"
         case .savePhoto: "Save photo"
         case .saveMovie: "Save video"
+        case .about: "About awryLabs"
         }
     }
 
@@ -55,6 +56,7 @@ extension Studio {
         case .reset: .reset
         case .savePhoto: .photo
         case .saveMovie: .movie
+        case .about: .awryLabs
         }
     }
 
@@ -62,7 +64,7 @@ extension Studio {
         switch control {
         case .menu(let menu): self.menu == menu
         case .everyStyle: isSeeingAll
-        case .shuffle, .ground, .undo, .redo, .reset, .savePhoto, .saveMovie: false
+        case .shuffle, .ground, .undo, .redo, .reset, .savePhoto, .saveMovie, .about: false
         case .motion: isMotionOn
         case .rainbow(let r): look.rainbow == r
         case .theme(let key): look.rainbow == .off && look.theme == key

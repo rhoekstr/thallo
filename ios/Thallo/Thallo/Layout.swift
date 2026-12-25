@@ -9,12 +9,12 @@ enum Control: Hashable {
     case menu(Menu), everyStyle, motion, shuffle
     case rainbow(Rainbow), theme(String), mix(Mix), colorBy(ColorBy), ground
     case style(Style), copies(Int), pen(Pen)
-    case undo, redo, reset, savePhoto, saveMovie
+    case undo, redo, reset, savePhoto, saveMovie, about
 
     static let dock: [Control] = [.menu(.history), .menu(.colors), .menu(.style), .everyStyle, .menu(.pen), .motion, .shuffle, .menu(.save)]
 }
 
-/// Where every button goes. Buttons run along the long side of the screen: down the left when upright, along the bottom otherwise.
+/// Where every button goes. Buttons take the shorter side, where round art leaves room: along the bottom of a tall screen, down the left of a wide one.
 /// Sizes match the web app's touch layout.
 struct Layout: Equatable {
     struct Placed: Equatable { let control: Control; let frame: CGRect; let padding: CGFloat }
@@ -31,21 +31,25 @@ struct Layout: Equatable {
     let size: CGSize, safeArea: UIEdgeInsets, isSide: Bool
     let dock: [Placed]
     /// The size and twist ring moves and shrinks to stay clear of the open menu.
-    private(set) var dial = (y: 0.0, scale: 1.0)
+    private(set) var dial = (middle: Point.zero, scale: 1.0)
     private(set) var trays: [Menu: Tray] = [:]
 
     static func == (a: Layout, b: Layout) -> Bool { a.size == b.size && a.safeArea == b.safeArea }
 
     init(size: CGSize, safeArea: UIEdgeInsets) {
         (self.size, self.safeArea) = (size, safeArea)
-        isSide = size.height > size.width
-        let side: CGFloat = isSide ? 46 : 50, gap: CGFloat = isSide ? 8 : 6, count = CGFloat(Control.dock.count), length = count * side + (count - 1) * gap, isSide = isSide
-        let start = ((isSide ? size.height : size.width) - length) / 2, across = isSide ? max(10, safeArea.left) : size.height - max(16, safeArea.bottom) - side
+        isSide = size.width > size.height
+        // eight always fit: on a phone they move closer together before they get smaller
+        let short = min(size.width, size.height), side: CGFloat = short > 470 ? 50 : min(44, (short - 8) / 8), gap: CGFloat = short > 470 ? 6 : max(0, min(6, (short - 368) / 7)), count = CGFloat(Control.dock.count), length = count * side + (count - 1) * gap, isSide = isSide
+        let start = ((isSide ? size.height : size.width) - length) / 2, across = isSide ? max(16, safeArea.left) : size.height - max(16, safeArea.bottom) - side
         dock = Control.dock.enumerated().map { i, control in
             let along = start + CGFloat(i) * (side + gap)
-            return Placed(control: control, frame: CGRect(x: isSide ? across : along, y: isSide ? along : across, width: side, height: side), padding: isSide ? 8 : 9)
+            return Placed(control: control, frame: CGRect(x: isSide ? across : along, y: isSide ? along : across, width: side, height: side), padding: side * 0.18)
         }
     }
+
+    /// The room the buttons take from the left edge and the bottom one.
+    var clear: (left: CGFloat, foot: CGFloat) { isSide ? (dock[0].frame.maxX + 14, 0) : (0, size.height - dock[0].frame.minY + 14) }
 
     // MARK: Menus
 
@@ -56,22 +60,22 @@ struct Layout: Equatable {
     }
 
     private func sections(_ menu: Menu, _ design: Design, _ look: Look, _ pictures: Int) -> [Section] {
-        let side: CGFloat = isSide ? 44 : 46, gap: CGFloat = isSide ? 4 : 6
+        let side: CGFloat = isSide ? 44 : 46, gap: CGFloat = isSide ? 4 : 6, isCompact = isSide || size.width < 460 // beside the buttons, or on a phone, menus are narrower
         switch menu {
         case .colors:
             let themes: [Control] = [.rainbow(.soft), .rainbow(.full)] + design.themeOrder.map { .theme($0) }
             let hasLight = design.themes[look.theme]?.light != nil, isNarrow = size.width <= 385
             let mix = Mix.allCases.map { Item.button(.mix($0)) }, by = ColorBy.allCases.map { Item.button(.colorBy($0)) }, ground = hasLight ? [Item.button(.ground)] : []
-            return [Section(items: themes.map { .button($0) }, gap: isSide ? 3 : 4, maxWidth: isSide ? 234 : 336, padding: 7, isCentered: isSide),
-                    Section(items: mix + [isSide ? .newRow : .divider] + by + [isSide && isNarrow ? .newRow : .divider] + ground, gap: 3, maxWidth: isSide ? 288 : .infinity)]
+            return [Section(items: themes.map { .button($0) }, gap: isCompact ? 3 : 4, maxWidth: isCompact ? 234 : 336, padding: 7, isCentered: isCompact),
+                    Section(items: mix + [isCompact ? .newRow : .divider] + by + [isCompact && isNarrow ? .newRow : .divider] + ground, gap: 3, maxWidth: isCompact ? 288 : .infinity)]
         case .style:
             return [Section(items: design.styles.isEmpty ? [] : Style.menuOrder.map { .button(.style($0)) }, side: side, gap: gap, maxWidth: isSide ? 236 : 256),
                     Section(items: design.copies.map { .button(.copies($0)) }, side: side, gap: gap)]
         case .pen: return [Section(items: Pen.allCases.map { .button(.pen($0)) }, side: side, gap: gap)]
-        case .save: return [Section(items: [.savePhoto, .saveMovie].map { .button($0) }, side: side, gap: gap)]
+        case .save: return [Section(items: [.button(.savePhoto), .button(.saveMovie), .divider, .button(.about)], side: side, gap: gap)]
         case .history:
             let tools = Section(items: [.button(.undo), .button(.redo), .divider, .button(.reset)], side: side, gap: gap, isAtStart: true), count = CGFloat(pictures)
-            let room = isSide ? size.width - 104 : size.width < 700 ? min(326, size.width - 60) : 440
+            let room = isSide ? min(440, size.width - 104 - safeArea.left) : size.width < 700 ? min(326, size.width - 60) : 440
             return pictures == 0 ? [tools] : [tools, Section(items: [], side: Self.picture, gap: pictureGap, strip: min(room, count * Self.picture + (count - 1) * pictureGap))]
         }
     }
@@ -89,8 +93,8 @@ struct Layout: Equatable {
         return out
     }
 
-    private func place(_ sections: [Section], beside button: CGRect) -> (Tray, dial: (Double, Double)) {
-        let padding: CGFloat = isSide ? 8 : 10, room = size.width - (isSide ? 84 : 16) - 2 * padding
+    private func place(_ sections: [Section], beside button: CGRect) -> (Tray, dial: (Point, Double)) {
+        let padding: CGFloat = isSide ? 8 : 10, room = size.width - (isSide ? 84 + safeArea.left : 16) - 2 * padding
         struct Row { var items: [(item: Item, x: CGFloat, width: CGFloat)] = []; var width: CGFloat = 0 }
         var rows: [(row: Row, section: Section, y: CGFloat)] = [], y = padding, inner: CGFloat = 0, strip: CGRect?
         for (i, s) in sections.enumerated() {
@@ -122,10 +126,11 @@ struct Layout: Equatable {
 
         // u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side
         let long = isSide ? size.height : size.width, tu = isSide ? tray.height : tray.width, tv = isSide ? tray.width : tray.height
-        let bu = isSide ? button.midY : button.midX, bv = isSide ? button.midX : size.height - button.midY, h = button.width / 2 + 6, r: CGFloat = 24, f: CGFloat = 11, m: CGFloat = 8
+        let bu = isSide ? button.midY : button.midX, bv = isSide ? button.midX : size.height - button.midY, h = min(button.width / 2 + 6, bu - 1, long - bu - 1), r: CGFloat = 24, f: CGFloat = 11, m: CGFloat = 8
         var x = min(max(m, long - m - tu), max(m, bu - tu / 2))
-        if bu - h - x < r + f { x = max(0, bu - h) }
-        if x + tu - bu - h < r + f { x = bu + h - tu }
+        // the outline needs room to curve on both sides of the button, or the button right at its end
+        if bu - h - x < r + f { x = max(0, bu - h + tu <= long ? bu - h : bu - h - r - f) }
+        if x + tu - bu - h < r + f { x = bu + h >= tu ? bu + h - tu : min(long - tu, bu + h + r + f - tu) }
         x = x.rounded()
         let X = x + tu, lo = (bv + button.width / 2 + 18).rounded(), hi = lo + tv, a = bu - h, c = bu + h, meetsStart = a - x < r, meetsEnd = X - c < r
         let frame = CGRect(origin: isSide ? CGPoint(x: lo, y: x) : CGPoint(x: x, y: size.height - hi), size: tray)
@@ -151,8 +156,8 @@ struct Layout: Equatable {
                 }
             }
         }
-        let U = min(size.width, size.height) / 2 * 0.82, free = isSide ? size.height - X : size.height - hi, scale = min(isSide ? 0.62 : 1, max(0.25, (free / 2 - 24) / U)), reach = U * scale + 22
-        return (Tray(frame: frame, buttons: buttons, dividers: dividers, outline: outline, strip: strip?.offsetBy(dx: frame.minX, dy: frame.minY)), (isSide ? max(0, X + reach - size.height / 2) : min(0, size.height - hi - reach - size.height / 2), scale))
+        let U = min(size.width, size.height) / 2 * 0.82, far = isSide ? size.width : size.height, scale = min(1, max(0.25, ((far - hi) / 2 - 24) / U)), past = max(0, hi + U * scale + 22 - far / 2)
+        return (Tray(frame: frame, buttons: buttons, dividers: dividers, outline: outline, strip: strip?.offsetBy(dx: frame.minX, dy: frame.minY)), (isSide ? Point(past, 0) : Point(0, -past), scale))
     }
 }
 

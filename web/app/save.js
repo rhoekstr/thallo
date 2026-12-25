@@ -12,8 +12,8 @@ import{boxes,tile,sheet}from'./overview.js';
 
 const say=(b,good,t)=>{$('say').textContent=t;b.classList.remove('good','bad');void b.offsetWidth;b.classList.add(good?'good':'bad')};
 const need=b=>A.S.strokes.length||(say(b,0,'Draw something first'),0);
-/* the piece as it is now, but with every round grown */
-const whole=f=>{const w=art.clientWidth,h=art.clientHeight,sc=scene(run(),w,h);return f(run({P:sc.N}),w,h)};
+/* the piece as it is now, as close as the camera is, but with every round grown */
+const whole=f=>{const w=art.clientWidth,h=art.clientHeight,sc=scene(run(),w,h);return f(run({P:sc.N,...A.cam}),w,h)};
 /* A phone gets the share sheet, which holds Save Image. A computer gets a download, since its share sheet has no way to save a file. */
 const touchFirst=matchMedia('(pointer:coarse)');
 async function store(b,name,blob){
@@ -62,10 +62,10 @@ async function job(b,start,sorry,work){
 function withGround(pal,S){const g0=rgb(tokens(S)[0]).map(v=>Math.round(v*255));let near=0,bd=1e9;pal.forEach((q,i)=>{const v=(q[0]-g0[0])**2+(q[1]-g0[1])**2+(q[2]-g0[2])**2;if(v<bd){bd=v;near=i}});pal[near]=g0;return pal}
 /* the look as it is now, so changes made while it works do not get in. A drawing too straight for edge of edges blooms instead, and has to loop like a bloom */
 function looped(){const w=art.clientWidth,h=art.clientHeight,S={...JSON.parse(lookOf(A.S)),strokes:A.S.strokes,id:A.S.id};
- if(S.mode==='edges'&&!scene({S,P:0},w,h).edges){S.size={...S.size,bloom:S.size.edges};S.tw={...S.tw,bloom:S.tw.edges};S.mode='bloom'}return{S,w,h,loop:loopLength(S)}}
+ if(S.mode==='edges'&&!scene({S,P:0},w,h).edges){S.size={...S.size,bloom:S.size.edges};S.tw={...S.tw,bloom:S.tw.edges};S.mode='bloom'}return{S,w,h,cam:A.cam,loop:loopLength(S)}}
 /* draws any frame of the loop on a canvas. Overlapping copies can swap places over a turn, so the last few frames melt into the start */
-function reel({S,w,h,loop},c,d,count,fade){
- const x=c.getContext('2d',{willReadFrequently:true}),layer={c:null},shot=z=>paint(x,finished({S,live:null,z},w,h),w,h,d,layer),turns=['kaleido','shrink','branches'].includes(S.mode),under=document.createElement('canvas');under.width=c.width;under.height=c.height;
+function reel({S,w,h,cam,loop},c,d,count,fade){
+ const x=c.getContext('2d',{willReadFrequently:true}),layer={c:null},shot=z=>paint(x,finished({S,live:null,z,...cam},w,h),w,h,d,layer),turns=['kaleido','shrink','branches'].includes(S.mode),under=document.createElement('canvas');under.width=c.width;under.height=c.height;
  return i=>{const at=loop*i/count,late=turns?(i-(count-fade))/fade:0;shot(at);if(late<=0)return;
   under.getContext('2d').drawImage(c,0,0);shot(at-loop);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1-late;x.drawImage(under,0,0);x.globalAlpha=1}}
 
@@ -81,7 +81,7 @@ $('gif').addEventListener('click',e=>job(e.currentTarget,'Making the animation',
  gif.finish();return['thallo.gif',new Blob([gif.bytes()],{type:'image/gif'})]}));
 
 $('dance').addEventListener('click',e=>job(e.currentTarget,'Making the animation','The animation could not be made',async()=>{
- const{toMovingSVG}=await import('../draw/moving.js'),{S,w,h}=looped();return['thallo-moving.svg',new Blob([toMovingSVG(S,w,h)],{type:'image/svg+xml'})]}));
+ const{toMovingSVG}=await import('../draw/moving.js'),{S,w,h,cam}=looped();return['thallo-moving.svg',new Blob([toMovingSVG(S,w,h,cam)],{type:'image/svg+xml'})]}));
 
 /* MP4: the browser's own H.264 encoder does the work, 60 frames a second, whole loops until at least 8 seconds are full */
 const RATE=60;let CODECS=[['avc1.640034','quality'],['avc1.42e034','realtime'],['avc1.42e034','quality'],['avc1.42e028','realtime']]; /* best first. Safari only keeps up with the second */

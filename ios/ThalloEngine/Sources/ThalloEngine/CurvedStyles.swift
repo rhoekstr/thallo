@@ -21,15 +21,21 @@ extension Scene.Curves {
     fileprivate mutating func add(_ sketch: Sketch, _ bend: Bend, skip: Int, scale: Double, alpha: Double, round: Double, index: Int = 0, count: Int = 1, around: Double? = nil, bendsLines: Bool) {
         let firstLine = lines.count
         if bendsLines {
-            for line in sketch.lines {
+            let few = max(1, skip)
+            for line in skip == 0 ? sketch.fineLines : sketch.lines {
                 let start = points.count, last = line.points.count - 1
-                for i in stride(from: 0, through: last, by: skip) { points.append(space.place(line.points[i], bend)) }
-                if last % skip != 0 { points.append(space.place(line.points[last], bend)) }
+                for i in stride(from: 0, through: last, by: few) { points.append(space.place(line.points[i], bend)) }
+                if last % few != 0 { points.append(space.place(line.points[last], bend)) }
                 lines.append(Line(points: start ..< points.count, isClosed: line.isClosed))
             }
         }
         curves.append(Curve(bend: bend, skip: skip, lines: firstLine ..< lines.count, scale: scale, alpha: alpha, round: round, index: index, count: count, around: around))
     }
+}
+
+extension Run {
+    /// Small copies need only some of the drawing's points, and large ones up close need the finer lines.
+    fileprivate func skip(_ pixels: Double) -> Int { pixels < 7 ? 5 : pixels < 16 ? 3 : pixels < 40 ? 2 : zoom > 1 && pixels > 70 ? 0 : 1 }
 }
 
 /// A move of the curved plane, z → (az + b) / (b*z + a*).
@@ -92,9 +98,9 @@ extension Engine {
         var out = Scene.Curves()
         out.space.radius = rim
         for (move, m) in plane.tiles {
-            let grown = m > 0 && z == 0 ? ease(P - 1 - Double(m - 1) * late) : 1, tile = view.after(move), pixels = tile.shrink * size * k.radius * rim
+            let grown = m > 0 && z == 0 ? ease(P - 1 - Double(m - 1) * late) : 1, tile = view.after(move), pixels = tile.shrink * size * k.radius * rim * run.zoom
             guard grown > 0, pixels >= 1.3 else { continue }
-            let round = atanh(min(0.9999, tile(.zero).length)) / r, skip = pixels < 7 ? 5 : pixels < 16 ? 3 : pixels < 40 ? 2 : 1
+            let round = atanh(min(0.9999, tile(.zero).length)) / r, skip = run.skip(pixels)
             for i in 0 ..< p {
                 guard let t = m > 0 || z != 0 ? Double(i) * A : run.sweep(i, p, A) else { continue }
                 let bend = Scene.Curves.Bend.disk(a: tile.a, b: tile.b, turn: .polar(t + lean, size * grown)), middle = out.space.place(k.tip * 0.6, bend)
@@ -109,7 +115,7 @@ extension Engine {
     func whirl(_ run: Run) -> (Scene.Curves, rounds: Int) {
         let (look, P, z, k, w, h, U) = (run.look, run.growth, run.motion, run.sketch, run.width, run.height, run.unit)
         let n = max(4, run.n), A = fullTurn / Double(n), isTall = h > w * 1.15, R = max(w, h) / 2 * 0.618, gap = 0.92 * A
-        let size = A * (0.3 + 0.52 * look.size) / k.half, f = z - z.rounded(.down), rows = Int((4.6 / gap).rounded(.up)), opening = ease(P)
+        let size = A * (0.3 + 0.52 * look.size) / k.half, f = z - z.rounded(.down), rows = Int(((4.6 + log(run.zoom)) / gap).rounded(.up)), opening = ease(P)
         var out = Scene.Curves()
         out.space = .init(radius: R, isTall: isTall, middle: k.middle, unit: U)
         for m in -rows ... rows {
@@ -119,11 +125,11 @@ extension Engine {
                 guard p > 0 else { continue }
                 let round = Double(m) + f, u = round * gap, v = (Double(c) + round * look.twist) * A, g = size * p, isOpening = isFirst && z == 0
                 let bend = Scene.Curves.Bend.whirl(along: u, around: v, size: g, opening: isOpening ? opening : 1)
-                let e = Point.polar(v, exp(u)), s = g * 2 * exp(u) / ((e.x + 1) * (e.x + 1) + e.y * e.y) * R, span = s * k.half
-                if out.space.place(k.middle, bend).length > run.reach + span * 2.2 || span > max(w, h) * 1.6 || span < 1 { continue }
-                out.add(k, bend, skip: span < 7 ? 5 : span < 16 ? 3 : span < 40 ? 2 : 1, scale: isOpening ? lerp(U, s, opening) : s, alpha: p, round: round, index: i, count: n, bendsLines: run.bendsLines)
+                let e = Point.polar(v, exp(u)), s = g * 2 * exp(u) / ((e.x + 1) * (e.x + 1) + e.y * e.y) * R, span = s * k.half, near = span * run.zoom
+                if out.space.place(k.middle, bend).length > run.reach + span * 2.2 || span > max(w, h) * 1.6 || near < 1 { continue }
+                out.add(k, bend, skip: run.skip(near), scale: isOpening ? lerp(U, s, opening) : s, alpha: p, round: round, index: i, count: n, bendsLines: run.bendsLines)
             }
         }
-        return (out, 1 + min(8, rows))
+        return (out, 1 + min(8, Int((4.6 / gap).rounded(.up))))
     }
 }

@@ -15,6 +15,7 @@ struct Picture {
     var scene: Scene?, sketch: Sketch?, ground: RGB, marks: [Mark] = []
     /// The size the scene was made for, and how many pixels make one unit of it.
     var size: SIMD2<Double>, pixels: Double
+    var camera = Camera.home
 }
 
 /// Every style at once: nine small pictures of the whole screen, and maybe one of them at full size.
@@ -22,7 +23,7 @@ struct Sheet {
     /// Tiles to draw again. The others keep the picture they have.
     var fresh: [(place: Int, scene: Scene)]
     /// The tile that fills the screen when the camera is on it.
-    var chosen: (place: Int, scene: Scene)?
+    var chosen: (place: Int, scene: Scene, camera: Camera)?
     /// Where the tiles are, in points from the top left.
     var boxes: [CGRect], corner: Double
     /// Pixels of a tile for each point of the screen it shows.
@@ -43,7 +44,7 @@ final class ArtRenderer {
         var color: UInt32
         var order: UInt32
     }
-    private struct Screen { var toClip, center, middle: SIMD2<Float>; var turn, radius, unit, reach: Float; var ground, isTall, usesGradient: UInt32 }
+    private struct Screen { var toClip, center, middle, pan: SIMD2<Float>; var turn, radius, unit, reach, zoom: Float; var ground, isTall, usesGradient: UInt32 }
     private enum Kind: Int32 { case copy, disk, whirl, piece }
     private struct Mesh { let corners, indices: any MTLBuffer; let count: Int }
     private struct MeshKey: Hashable { let isBent, isFilled: Bool; let level: Int }
@@ -176,16 +177,16 @@ final class ArtRenderer {
 
     private func paint(_ picture: Picture, into pass: MTLRenderPassDescriptor, _ commands: any MTLCommandBuffer) {
         guard let g = begin(pass, picture.ground, commands) else { return }
-        let scene = picture.scene, size = picture.size
-        var screen = Screen(toClip: SIMD2(Float(2 / size.x), Float(-2 / size.y)), center: .zero, middle: .zero, turn: 0, radius: 1, unit: Float(min(size.x, size.y) / 2), reach: Float(scene?.gradient?.reach ?? 1), ground: picture.ground.packed(), isTall: 0, usesGradient: scene?.gradient == nil ? 0 : 1)
+        let scene = picture.scene, size = picture.size, camera = picture.camera, near = picture.pixels * camera.zoom
+        var screen = Screen(toClip: SIMD2(Float(2 / size.x), Float(-2 / size.y)), center: .zero, middle: .zero, pan: SIMD2(Float(camera.x), Float(camera.y)), turn: 0, radius: 1, unit: Float(min(size.x, size.y) / 2), reach: Float(scene?.gradient?.reach ?? 1), zoom: Float(camera.zoom), ground: picture.ground.packed(), isTall: 0, usesGradient: scene?.gradient == nil ? 0 : 1)
         var gradient = scene?.gradient?.colors.map { $0.packed() } ?? [0]
         g.setFragmentBytes(&gradient, length: gradient.count * 4, index: 2)
         g.setDepthStencilState(paintsOnce)
         if let scene, let sketch = picture.sketch {
             switch scene.content {
-            case .copies(let copies): draw(copies, scene, sketch, picture.pixels, &screen, g)
+            case .copies(let copies): draw(copies, scene, sketch, near, &screen, g)
             case .curves(let curves): draw(curves, scene, sketch, &screen, g)
-            case .edges(let edges): draw(edges, scene, sketch, picture.pixels, &screen, g)
+            case .edges(let edges): draw(edges, scene, sketch, near, &screen, g)
             }
         }
         if !picture.marks.isEmpty { draw(picture.marks, picture.pixels, &screen, g) }
@@ -193,13 +194,13 @@ final class ArtRenderer {
     }
 
     private func paint(_ sheet: Sheet, _ tiles: Tiles, into pass: MTLRenderPassDescriptor, _ commands: any MTLCommandBuffer) {
-        func refresh(_ canvas: inout Canvas?, _ scene: Scene, _ pixels: Double) {
+        func refresh(_ canvas: inout Canvas?, _ scene: Scene, _ pixels: Double, _ camera: Camera = .home) {
             let width = Int((sheet.size.x * pixels).rounded()), height = Int((sheet.size.y * pixels).rounded())
             if canvas?.texture.width != width || canvas?.texture.height != height { canvas = Canvas(device, width, height) }
-            if let canvas { paint(Picture(scene: scene, sketch: sheet.sketch, ground: sheet.tileGround, size: sheet.size, pixels: pixels), into: canvas.pass, commands) }
+            if let canvas { paint(Picture(scene: scene, sketch: sheet.sketch, ground: sheet.tileGround, size: sheet.size, pixels: pixels, camera: camera), into: canvas.pass, commands) }
         }
         for (place, scene) in sheet.fresh { refresh(&tiles.small[place], scene, sheet.tilePixels) }
-        if let chosen = sheet.chosen { refresh(&tiles.big, chosen.scene, sheet.pixels) }
+        if let chosen = sheet.chosen { refresh(&tiles.big, chosen.scene, sheet.pixels, chosen.camera) }
 
         guard let g = begin(pass, sheet.ground, commands) else { return }
         var screen = SIMD4(Float(sheet.size.x), Float(sheet.size.y), Float(sheet.pixels), Float(sheet.corner))
@@ -275,7 +276,7 @@ final class ArtRenderer {
 
     private func draw(_ marks: [Mark], _ pixels: Double, _ screen: inout Screen, _ g: any MTLRenderCommandEncoder) {
         guard let (stamps, offset) = room(marks.reduce(0) { $0 + max(1, $1.points.count - 1) }, g) else { return }
-        screen.usesGradient = 0; screen.turn = 0
+        screen.usesGradient = 0; screen.turn = 0; screen.pan = .zero; screen.zoom = 1 // the camera leaves them where they are
         set(.piece, &screen, g)
         var next = 0
         for (i, mark) in marks.enumerated() {

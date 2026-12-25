@@ -6,6 +6,7 @@ import{shuffle,starter}from'../engine/shuffle.js';
 import{A,$,art,lookOf}from'./state.js';
 import{ask,begin,settle,quiet}from'./stage.js';
 import{note,keep,step,strip}from'./history.js';
+import{goHome}from'./camera.js';
 import{layGrid,lookAll,flyInto}from'./overview.js';
 import{I,ring,ICON,PENS,MIX,BY,spokes,trio,three}from'./icons.js';
 
@@ -31,15 +32,19 @@ export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disa
 /* u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side */
 const MENUS=['hist','pal','rep','pen','out'];
 const IPHONE=CSS.supports('-webkit-touch-callout','none');
-export function dockSide(){const w=innerWidth,h=innerHeight;A.side=h>w&&(w<560||matchMedia('(pointer:coarse)').matches);document.body.classList.toggle('side',A.side);
+/* the buttons take the shorter side, where round art leaves room: along the bottom of a tall screen, down the left of a wide one */
+export function dockSide(){const w=innerWidth,h=innerHeight,put=(k,on)=>document.body.classList.toggle(k,on);A.side=w>h;put('side',A.side);put('slim',A.side||w<460);
+ const d=$('dock').getBoundingClientRect();A.clear=A.side?{left:d.right+14,foot:0}:{left:0,foot:h-d.top+14};
  /* Safari on an iPhone leaves room for its bars. Make the canvas as tall as the whole screen, still centered on the page.
     Installed on the home screen there are no bars, so this comes out as 0 */
- A.bleed=IPHONE&&A.side&&w<560?Math.max(0,Math.round((screen.height-h)/2)):0;art.style.top=-A.bleed+'px';art.style.height=A.bleed?h+2*A.bleed+'px':''}
+ A.bleed=IPHONE&&!A.side&&w<560?Math.max(0,Math.round((screen.height-h)/2)):0;art.style.top=-A.bleed+'px';art.style.height=A.bleed?h+2*A.bleed+'px':''}
 export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden',!open);if(!open)return;const t=$('t-'+open),b=$('b-'+open).getBoundingClientRect(),long=side?innerHeight:innerWidth,tu=side?t.offsetHeight:t.offsetWidth,tv=side?t.offsetWidth:t.offsetHeight,
-  bu=side?b.top+b.height/2:b.left+b.width/2,bv=side?b.left+b.width/2:innerHeight-b.top-b.height/2,h=b.width/2+6,r=24,f=11,m=8;
- let x=clamp(bu-tu/2,m,Math.max(m,long-m-tu));if(bu-h-x<r+f)x=Math.max(0,bu-h);if(x+tu-bu-h<r+f)x=bu+h-tu;x=Math.round(x);
+  bu=side?b.top+b.height/2:b.left+b.width/2,bv=side?b.left+b.width/2:innerHeight-b.top-b.height/2,h=Math.min(b.width/2+6,bu-1,long-bu-1),r=24,f=11,m=8;
+ let x=clamp(bu-tu/2,m,Math.max(m,long-m-tu));
+ /* the outline needs room to curve on both sides of the button, or the button right at its end */
+ if(bu-h-x<r+f)x=Math.max(0,bu-h+tu<=long?bu-h:bu-h-r-f);if(x+tu-bu-h<r+f)x=bu+h>=tu?bu+h-tu:Math.min(long-tu,bu+h+r+f-tu);x=Math.round(x);
  const X=x+tu,lo=Math.round(bv+b.width/2+18),hi=lo+tv,a=bu-h,c=bu+h,L=a-x<r,R=X-c<r;t.style.left=(side?lo:x)+'px';t.style.top=side?x+'px':'';t.style.bottom=side?'':lo+'px';
- if(open==='rep'){const H=innerHeight,U=Math.min(innerWidth,H)/2*.82,room=side?H-X:H-hi;A.dialK=clamp((room/2-24)/U,.25,side?.62:1);const reach=U*A.dialK+22;A.dialY=side?Math.max(0,X+reach-H/2):Math.min(0,H-hi-reach-H/2)}else{A.dialK=1;A.dialY=0}
+ A.dialX=A.dialY=0;A.dialK=1;if(open==='rep'){const across=side?innerWidth:innerHeight,U=Math.min(innerWidth,innerHeight)/2*.82;A.dialK=clamp(((across-hi)/2-24)/U,.25,1);const past=Math.max(0,hi+U*A.dialK+22-across/2);if(side)A.dialX=past;else A.dialY=-past}
  const p=(u,v)=>side?`${v} ${u}`:`${u} ${innerHeight-v}`,to=(u,v)=>'L'+p(u,v),arc=(q,u,v,w=1)=>`A${q} ${q} 0 0 ${w} ${p(u,v)}`;
  o.firstElementChild.setAttribute('d','M'+p(x+r,hi)+to(X-r,hi)+arc(r,X,hi-r)+(R?to(X,bv):to(X,lo+r)+arc(r,X-r,lo)+to(c+f,lo)+arc(f,c,lo-f,0)+to(c,bv))+arc(h,L?x:a,bv)+(L?to(x,hi-r):to(a,lo-f)+arc(f,a-f,lo,0)+to(x+r,lo)+arc(r,x,lo+r)+to(x,hi-r))+arc(r,x+r,hi)+'Z')}
 /* open a menu, or close it if it is the open one */
@@ -47,14 +52,16 @@ export function show(k){const was=A.open;if(was&&$('t-'+was).contains(document.a
 for(const i of MENUS)$('b-'+i).addEventListener('click',()=>show(i));
 for(const i of['spin','dice','many'])$(i).addEventListener('click',()=>{if(A.open)show(A.open)});
 
-export const look=o=>{Object.assign(A.S,o);sync();if(!A.lift)settle();note(1)}; /* change how it looks, in place */
+export const look=o=>{if(o.mode&&o.mode!==A.S.mode)goHome();Object.assign(A.S,o);sync();if(!A.lift)settle();note(1)}; /* change how it looks, in place */
 const again=o=>{Object.assign(A.S,o);sync();note(1);if(!A.lift)begin(TIMING.replayFaster)}; /* change its shape, and grow it again */
 const tray=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.dataset.v)});
 tray('themes',v=>look(v==='rain'||v==='full'?{rain:v==='full'?v:true,...(A.S.mix==='one'?{mix:'blend'}:{})}:{rain:false,theme:v}));
 tray('mix',v=>look({mix:v}));tray('by',v=>look({by:v}));tray('pen',v=>look({pen:v}));
 tray('mode',v=>{if(A.all){show(A.open);flyInto(v)}else again({mode:v})});tray('turn',v=>again({n:+v}));
 $('ground').addEventListener('click',()=>look({ground:A.S.ground==='light'?'dark':'light'}));
-$('policy').addEventListener('click',()=>window.open('https://awrylabs.com/thallo/privacy/','_blank','noopener'));
+/* the awryLabs page, over everything else. A click outside it closes it */
+$('logo').addEventListener('click',()=>$('about').showModal());$('shut').addEventListener('click',()=>$('about').close());
+$('about').addEventListener('click',e=>{if(e.target===$('about'))$('about').close()});
 $('spin').addEventListener('click',()=>{const{H}=A;H.move=!H.move;A.rest=H.move?-1e9:A.rest;keep();ask()});
 $('many').addEventListener('click',()=>A.all&&!A.all.to?flyInto(A.S.mode):lookAll());
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(A.open)return show(A.open);flyInto(b.dataset.v)}); /* with a menu open, a tap only closes it */

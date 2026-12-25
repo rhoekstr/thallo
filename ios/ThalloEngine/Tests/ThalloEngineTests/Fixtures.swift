@@ -42,10 +42,11 @@ struct Fixtures: Decodable, Sendable {
         let copies: Int
         let colorBy: ColorBy
         let mix: Mix
+        let zoom: Double?
         let rounds: Int
         let period, loop: Double
         let cases: [Moment]
-        var testDescription: String { "\(mode.rawValue) \(Int(width))x\(Int(height)) \(copies) by \(colorBy.rawValue)" }
+        var testDescription: String { "\(mode.rawValue) \(Int(width))x\(Int(height)) \(copies) by \(colorBy.rawValue)\(zoom == nil ? "" : " up close")" }
     }
     let strokes: [[Point]]
     let sketch: Expected

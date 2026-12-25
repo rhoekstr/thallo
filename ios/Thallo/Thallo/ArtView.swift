@@ -1,7 +1,7 @@
 import SwiftUI
 import ThalloEngine
 
-/// The canvas under everything: it shows the art and turns fingers into lines, taps, pinches and twists.
+/// The canvas under everything: it shows the art and turns fingers into lines, taps and pinches.
 struct ArtCanvas: UIViewRepresentable {
     let studio: Studio
     func makeUIView(context: Context) -> ArtView { ArtView(studio: studio) }
@@ -74,17 +74,19 @@ final class ArtView: UIView {
         }
     }
 
-    // MARK: Fingers. One draws, a tap grows it again, two pinch and turn.
+    // MARK: Fingers. One draws, a tap grows it again, two move the camera. The ring opens and closes the petals.
 
     private var fingers: [UITouch] = []
     private var first: Point?
-    private var pinch: (distance: Double, angle: Double, size: Double, twist: Double)?
-    private var isOnKnob = false, didCloseMenu = false, isLine = false
+    /// Where two fingers started, and the camera then.
+    private var pinch: (distance: Double, middle: Point, camera: Camera)?
+    private var isOnKnob = false, closesMenu = false, isLine = false
 
     private var unit: Double { min(bounds.width, bounds.height) / 2 }
     /// In points from the middle.
     private func place(_ touch: UITouch) -> Point { let p = touch.preciseLocation(in: self); return Point(p.x - bounds.midX, p.y - bounds.midY) }
-    private func pair() -> (distance: Double, angle: Double) { let d = place(fingers[1]) - place(fingers[0]); return (d.size, atan2(d.y, d.x)) }
+    private func pair() -> (distance: Double, middle: Point) { let a = place(fingers[0]), b = place(fingers[1]); return (max(1, (b - a).size), (a + b) * 0.5) }
+    private func startPinch() { if studio.canTune { let p = pair(); pinch = (p.distance, p.middle, studio.camera) } }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         if studio.isSeeingAll { studio.closeMenu(); return }
@@ -92,14 +94,15 @@ final class ArtView: UIView {
             fingers.append(touch)
             studio.hold()
             if fingers.count == 2 {
-                if isLine { studio.cancelLine(); isLine = false }
+                if isLine { studio.cancelLine() }
                 first = nil
-                if studio.canTune { let p = pair(), now = studio.tuning; pinch = (p.distance, p.angle, now.size, now.twist) }
+                (isLine, isOnKnob, closesMenu) = (false, false, false)
+                startPinch()
             }
             guard fingers.count == 1 else { continue }
             let p = place(touch)
             if let knob = studio.knob, (p - knob).size < 34 { isOnKnob = true; continue }
-            if studio.menu != nil { studio.closeMenu(); didCloseMenu = true } // a tap elsewhere only closes the menu; a drag closes it and draws
+            closesMenu = studio.menu != nil // a tap elsewhere only closes the menu, a drag closes it and draws, and a pinch leaves it open
             first = p
         }
     }
@@ -108,12 +111,17 @@ final class ArtView: UIView {
         if let pinch {
             guard fingers.count == 2 else { return }
             let p = pair()
-            studio.tune(size: pinch.size + log2(max(1, p.distance) / max(1, pinch.distance)) * 0.35, twist: pinch.twist + (p.angle - pinch.angle) / (2 * .pi) * Double(studio.look.copies) / 4)
+            studio.aim(from: pinch.camera, zoom: pinch.camera.zoom * p.distance / pinch.distance, at: pinch.middle, to: p.middle)
             return
         }
         guard let touch = fingers.first, touches.contains(touch) else { return }
         if isOnKnob { studio.dragKnob(to: place(touch)); return }
-        if let first, (place(touch) - first).size > 7 { studio.startLine(first / unit); isLine = true; self.first = nil }
+        if let first, (place(touch) - first).size > 7 {
+            if closesMenu { studio.closeMenu() }
+            studio.startLine(first / unit)
+            isLine = true
+            self.first = nil
+        }
         if isLine { studio.extendLine((event?.coalescedTouches(for: touch) ?? [touch]).map { place($0) / unit }) }
     }
 
@@ -124,10 +132,14 @@ final class ArtView: UIView {
         for touch in touches {
             guard let i = fingers.firstIndex(of: touch) else { continue }
             fingers.remove(at: i)
-            if pinch != nil { if fingers.isEmpty { pinch = nil }; continue }
-            if isLine { studio.endLine() } else if studio.isPausing { if fingers.isEmpty { studio.release() } } else if first != nil, !didCloseMenu, isTap { studio.begin() }
+            if pinch != nil { if fingers.isEmpty { pinch = nil } else if fingers.count == 2 { startPinch() }; continue }
+            if isLine { studio.endLine() } else {
+                let isClosing = closesMenu && first != nil
+                if isClosing { studio.closeMenu() }
+                if studio.isPausing { if fingers.isEmpty { studio.release() } } else if first != nil, !isClosing, isTap { studio.begin() }
+            }
             first = nil
-            (isLine, isOnKnob, didCloseMenu) = (false, false, false)
+            (isLine, isOnKnob, closesMenu) = (false, false, false)
         }
     }
 
@@ -145,9 +157,17 @@ final class ArtView: UIView {
                 return true
             }
         }
+        func zoom(_ name: String, by times: Double) -> UIAccessibilityCustomAction {
+            UIAccessibilityCustomAction(name: name) { [studio] _ in
+                guard studio.canTune else { return false }
+                studio.aim(from: studio.camera, zoom: studio.camera.zoom * times)
+                return true
+            }
+        }
         accessibilityCustomActions = [
             UIAccessibilityCustomAction(name: "Grow again") { [studio] _ in guard studio.hasDrawing else { return false }; studio.begin(); return true },
             action("Larger", size: 0.04), action("Smaller", size: -0.04), action("Twist right", twist: 1 / 36), action("Twist left", twist: -1 / 36),
+            zoom("Zoom in", by: 1.5), zoom("Zoom out", by: 1 / 1.5),
         ]
     }
 }

@@ -70,14 +70,14 @@ The visible name appears only as a label (section 5). `docs/ENGINE.md` has the m
 
 ### Where the buttons go
 
-Buttons run along the **long side** of the screen.
+Buttons take the **short side** of the screen. The art is often round, so that is where a screen has room to spare. Robert chose this on December 24, 2026.
 
 | Screen | Buttons | Menus open |
 | --- | --- | --- |
-| Phone or tablet held upright | Down the left side, centered | To the right |
-| Phone on its side, or a desktop | Along the bottom, centered | Upward |
+| Taller than wide, such as a phone held upright | Along the bottom, centered | Upward |
+| Wider than tall, such as a phone on its side or a desktop | Down the left side, centered | To the right |
 
-On the web, use the left side when the window is taller than it is wide **and** either the pointer is coarse or the window is under 560 px wide. Recheck whenever the size changes. The iPhone app follows the same rule on rotation and respects the safe area.
+Both apps follow this one rule, and check it again whenever the size changes. All eight buttons fit in one row on every screen: where the short side is under 470 points they are 44 points wide and move closer together, and below 360 they shrink a little.
 
 ### The buttons, in order
 
@@ -90,12 +90,12 @@ On the web, use the left side when the window is taller than it is wide **and** 
 | Line style | A squiggle at the current weight | Menu: thin, medium, bold, filled |
 | Motion | A pinwheel that spins while motion is on | Turns motion on or off. Off eases to a stop and holds that frame |
 | Shuffle | A fanned hand of cards | Changes everything but the drawing. With no drawing, uses a starter shape |
-| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG), and a shield that opens the privacy policy. iPhone: photo and video |
+| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG), iPhone: photo and video. Both end with the awryLabs logo, which opens a small page with the website, the privacy policy and an email address |
 
 ### Rules for menus
 - A menu opens beside its own button, and **one outline wraps the button and menu together**.
 - Only one menu is open at a time.
-- Pressing anything outside the open menu closes it. A tap on the art then does nothing else. A drag on the art closes the menu **and** draws. A tap on a tile in the all-styles view only closes the menu.
+- Pressing anything outside the open menu closes it. A tap on the art then does nothing else. A drag on the art closes the menu **and** draws. A pinch leaves it open. A tap on a tile in the all-styles view only closes the menu.
 - Choices inside a menu leave it open, so people can keep trying things.
 - Buttons fade to 30% while a piece is growing but still work.
 
@@ -105,14 +105,22 @@ On the web, use the left side when the window is taller than it is wide **and** 
 | --- | --- |
 | Drag | Draw |
 | Tap the art | Grow it again |
-| Pinch | Size |
-| Turn two fingers | Twist |
-| Scroll, or Shift and scroll (web) | Size, or twist |
+| Pinch, on the screen or a trackpad | Move the camera closer, up to 8 times, or back |
+| Two fingers, up close | Move around the piece |
+| Scroll, or Shift and scroll (web) | Size, or twist. Up close, it moves around the piece instead |
+| Control or Command and scroll (web) | The camera, for a mouse with a wheel |
+| Plus, minus and 0 (web) | Closer, back, and the whole piece |
 | Drag the ring | Distance is size, angle is twist. The ring shows only while the repeat menu is open, and always sits clear of the menu |
 | Command or Control Z, with Shift to redo (web) | Undo or redo |
 | Escape (web) | Close the menu, or leave the all-styles view |
 
 Size and twist are remembered separately for each style.
+
+### The camera
+
+- It stays on the spot between the fingers and never shows past the edge of the screen. Copies too small to see from afar appear as it comes closer.
+- It goes back to the whole piece in 0.4 seconds when the piece grows again, and at once when a new drawing starts. Changing colors or lines, or dragging the ring, leaves it where it is.
+- **What you see is what you save.** Photos, videos, GIFs and SVGs show the part on screen. The history pictures and the all-styles view always show the whole piece.
 
 ## 5. No words on screen
 
@@ -232,7 +240,9 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 - Uploads currently [need Xcode 26 or later](https://developer.apple.com/news/upcoming-requirements/?id=11092022a). Apple says that from [April 2027 they need the iOS 27 SDK](https://developer.apple.com/ios/submit/). Check both pages before submitting.
 - Add `NSPhotoLibraryAddUsageDescription`. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
 - Include a privacy manifest. The privacy label should be "Data Not Collected".
-- Add a privacy page on awrylabs.com and link it from the app and the listing.
+- Apple wants the privacy policy and a way to make contact [inside the app](https://developer.apple.com/app-store/review/guidelines/) (5.1.1 and 1.5). The awryLabs logo in the Save menu covers both. Robert chose this on December 24, 2026.
+- The privacy page is at https://awrylabs.com/thallo/privacy/. Change it before the app stores or sends anything new.
+- The listing, the screenshots and a checklist are in `docs/app-store/`.
 
 ## 11b. Watch app
 

@@ -3,7 +3,7 @@ import ThalloEngine
 
 /// The whole screen: the art, and a few quiet buttons over it.
 struct StudioView: View {
-    let studio: Studio
+    @Bindable var studio: Studio
     @State private var label: ButtonLabel?
     @Environment(\.accessibilityReduceMotion) private var isStill
 
@@ -24,6 +24,7 @@ struct StudioView: View {
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
         .preferredColorScheme(palette[0].brightness > 0.3 ? .light : .dark)
+        .sheet(isPresented: $studio.isShowingAbout) { AboutView(ink: ink, ground: ground, accent: SwiftUI.Color(palette[4])) }
     }
 
     @ViewBuilder private func buttons(_ ink: SwiftUI.Color, _ ground: SwiftUI.Color) -> some View {
@@ -201,7 +202,7 @@ private struct PictureButton: View {
 private struct TileButtons: View {
     let studio: Studio, ink: SwiftUI.Color, show: (ButtonLabel?) -> Void
     var body: some View {
-        let boxes = AllStyles.boxes(studio.layout.size, isSide: studio.layout.isSide)
+        let boxes = AllStyles.boxes(studio.layout.size, clear: studio.layout.clear)
         ZStack(alignment: .topLeading) {
             ForEach(Array(zip(studio.design.styles, boxes)), id: \.0) { style, box in TileButton(studio: studio, style: style, box: box, ink: ink, show: show) }
         }

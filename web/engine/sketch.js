@@ -26,9 +26,9 @@ function pathD({p,closed,soft}){let d='M'+f3(p[0][0])+' '+f3(p[0][1]);const n=p.
  return d+(closed?'Z':'')}
 
 /* the same curve as pathD, as plain points, for the styles that bend space */
-function flat({p,closed,soft}){const n=p.length,g=i=>closed?p[(i+n)%n]:p[clamp(i,0,n-1)],o=[p[0]];if(!soft||n<3)return closed?[...p,p[0]]:p;
+function flat({p,closed,soft},cuts=6){const n=p.length,g=i=>closed?p[(i+n)%n]:p[clamp(i,0,n-1)],o=[p[0]];if(!soft||n<3)return closed?[...p,p[0]]:p;
  for(let i=0;i<(closed?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2),k=dist(b,c)/3,u=Math.max(dist(a,c),1e-6),w=Math.max(dist(b,e),1e-6),x=[b[0]+(c[0]-a[0])/u*k,b[1]+(c[1]-a[1])/u*k],y=[c[0]-(e[0]-b[0])/w*k,c[1]-(e[1]-b[1])/w*k];
-  for(let j=1;j<=6;j++){const t=j/6,v=1-t;o.push([0,1].map(d=>v*v*v*b[d]+3*v*v*t*x[d]+3*v*t*t*y[d]+t*t*t*c[d]))}}return o}
+  for(let j=1;j<=cuts;j++){const t=j/cuts,v=1-t;o.push([0,1].map(d=>v*v*v*b[d]+3*v*v*t*x[d]+3*v*t*t*y[d]+t*t*t*c[d]))}}return o}
 /* Measure a drawing. live is the line still under the finger, if any. Finished drawings are measured once and remembered */
 const known=new WeakMap();
 export function sketch(strokes,live){
@@ -36,7 +36,9 @@ export function sketch(strokes,live){
  if(!live&&known.has(strokes))return known.get(strokes);
  const c=raw.map(r=>clean(r,3)),any=c.some(x=>x.closed);let R=.02,tip=0,T=[0,-.02],B=null,box=[9,9,-9,-9];
  for(const x of c)for(const q of x.p){const r=Math.hypot(...q);if(r>R){R=r;tip=Math.atan2(q[1],q[0]);T=q}if(!B||r<Math.hypot(...B))B=q;box=[Math.min(box[0],q[0]),Math.min(box[1],q[1]),Math.max(box[2],q[0]),Math.max(box[3],q[1])]}
- const M=[(box[0]+box[2])/2,(box[1]+box[3])/2],lines=c.map(x=>{const l=resample(flat(x),Math.max(.012,R*.06));l.closed=x.closed||!any;return l}),half=Math.max(.03,...lines.flat().map(q=>dist(q,M)));
+ const M=[(box[0]+box[2])/2,(box[1]+box[3])/2],step=Math.max(.012,R*.06),lines=c.map(x=>{const l=resample(flat(x),step);l.closed=x.closed||!any;return l}),half=Math.max(.03,...lines.flat().map(q=>dist(q,M)));
  const k={body:c.filter(x=>x.closed||!any).map(pathD).join(''),veins:any?c.filter(x=>!x.closed).map(pathD).join(''):'',all:c.map(pathD).join(''),R,tip,raw,lines,M,half,T,B};
+ /* the same lines with four times the points, for a close look */
+ let fine;k.fine=()=>fine??=c.map((x,i)=>{const l=resample(flat(x,24),step/4);l.closed=lines[i].closed;return l});
  if(!live)known.set(strokes,k);return k;
 }

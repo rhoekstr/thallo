@@ -9,10 +9,11 @@ import{A,$,art,ctx,still}from'./state.js';
 import{ask,begin,finished}from'./stage.js';
 import{note}from'./history.js';
 import{sync}from'./menus.js';
+import{HOME,toward}from'./camera.js';
 
 const tiles=[],small={c:null};let big=null;
 /* w and h are the canvas. On screen, the tiles keep to the part of it that Safari's bars leave clear */
-export function boxes(w,h,bare){const e=bare?0:A.bleed,H=h-2*e,g=8,pad=10,left=!bare&&A.side?68:pad,foot=!bare&&!A.side?84:pad,s=Math.min((w-left-pad-2*g)/3/w,(H-foot-pad-2*g)/3/h),a=w*s,b=h*s,x=left+(w-left-pad-3*a-2*g)/2,y=e+pad+(H-foot-pad-3*b-2*g)/2;return ORDER.map((m,i)=>({m,x:x+i%3*(a+g),y:y+Math.floor(i/3)*(b+g),w:a,h:b}))}
+export function boxes(w,h,bare){const e=bare?0:A.bleed,H=h-2*e,g=8,pad=10,left=!bare&&A.clear.left||pad,foot=!bare&&A.clear.foot||pad,s=Math.min((w-left-pad-2*g)/3/w,(H-foot-pad-2*g)/3/h),a=w*s,b=h*s,x=left+(w-left-pad-3*a-2*g)/2,y=e+pad+(H-foot-pad-3*b-2*g)/2;return ORDER.map((m,i)=>({m,x:x+i%3*(a+g),y:y+Math.floor(i/3)*(b+g),w:a,h:b}))}
 /* one style on its own small canvas, with lines twice as heavy so they read */
 export function tile(c,mode,w,h,px){c.width=Math.round(w*px);c.height=Math.round(h*px);paint(c.getContext('2d'),finished({S:{...A.S,mode},live:null,bolder:2},w,h),w,h,px,small)}
 const ground=e=>{const t=tokens(A.S);return mixc(t[0],t[1],1-e)};
@@ -23,9 +24,9 @@ export function sheet(x,w,h,d,e,at,pic,bare){
 
 export function overview(now,w,h,d){
  const all=A.all,dt=Math.min(.05,(now-A.prev)/1000||0),dir=Math.sign(all.to-all.e);A.prev=now;A.vel+=clamp((A.H.move?1:0)-A.vel,-dt*1.4,dt*1.4);A.z+=dt*TIMING.roundsPerSecond*A.vel;
- if(dir){all.e=still.matches?all.to:clamp(all.e+dir*dt/.5,0,1);if(!all.e)layGrid()}const e=all.e*all.e*(3-2*all.e),px=boxes(w,h)[0].w*d/w;
+ if(dir){all.e=still.matches?all.to:clamp(all.e+dir*dt/.5,0,1);if(!all.e){A.cam=HOME;layGrid()}}const e=all.e*all.e*(3-2*all.e),px=boxes(w,h)[0].w*d/w;
  const turns=A.vel>0?(dir?1:3):Math.min(all.todo,3);for(let i=0;i<turns;i++){const j=all.next=(all.next+1)%9;tiles[j]||=document.createElement('canvas');tile(tiles[j],ORDER[j],w,h,px);all.todo--}
- if(e>0){big||=document.createElement('canvas');if(big.width!==art.width||big.height!==art.height){big.width=art.width;big.height=art.height}const r=finished({bolder:lerp(2,1,e)},w,h);A.P=A.N=r.P;paint(big.getContext('2d'),r,w,h,d)}
+ if(e>0){big||=document.createElement('canvas');if(big.width!==art.width||big.height!==art.height){big.width=art.width;big.height=art.height}const r=finished({bolder:lerp(2,1,e),...toward(A.cam,e)},w,h);A.P=A.N=r.P;paint(big.getContext('2d'),r,w,h,d)}
  document.body.style.background=ground(e); /* so the strip behind the status bar matches */
  sheet(ctx,w,h,d,e,all.at,i=>e>0&&i===all.at?big:tiles[i]);
  if(all.e===1&&all.to===1){leave();A.rest=-1e9;sync()}ask()}
@@ -33,11 +34,11 @@ export const leave=()=>{A.all=null;document.body.style.background='';document.bo
 /* pull back to all nine */
 export function lookAll(){
  if(!A.S.strokes.length)return sync();
- if(A.lift||A.grow)begin(1);A.lift=A.grow=0;A.P=A.N;A.all={e:1,to:0,at:ORDER.indexOf(A.S.mode),next:-1,todo:9};
+ if(A.lift||A.grow)begin(1);A.lift=A.grow=0;A.back=null;A.P=A.N;A.all={e:1,to:0,at:ORDER.indexOf(A.S.mode),next:-1,todo:9};
  const w=art.clientWidth,h=art.clientHeight,d=Math.min(2,devicePixelRatio||1),px=boxes(w,h)[0].w*d/w;ORDER.forEach((m,i)=>{tiles[i]||=document.createElement('canvas');tile(tiles[i],m,w,h,px)});
  document.body.classList.add('all');A.prev=performance.now();sync()}
 /* fly into one style */
 export function flyInto(mode){
- if(A.all){A.all.at=ORDER.indexOf(mode);A.all.to=1;A.S={...A.S,mode};sync();note(1)}
+ if(A.all){if(mode!==A.S.mode)A.cam=HOME;A.all.at=ORDER.indexOf(mode);A.all.to=1;A.S={...A.S,mode};sync();note(1)}
  sync()}
 export function layGrid(){if(!A.all)return;const B=boxes(art.clientWidth,art.clientHeight),box=$('grid');if(!box.children.length)box.innerHTML=ORDER.map(m=>`<button data-v="${m}" aria-label="${NAME[m]}"></button>`).join('');B.forEach((b,i)=>{const q=box.children[i];Object.assign(q.style,{left:b.x+'px',top:b.y-A.bleed+'px',width:b.w+'px',height:b.h+'px'});q.setAttribute('aria-current',b.m===A.S.mode)});box.style.visibility=A.all.to||A.all.e?'hidden':''}

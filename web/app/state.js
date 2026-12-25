@@ -17,12 +17,15 @@ export const A={
  P:0,N:0,grow:0,   /* how many rounds have grown, how many there are, and ms per round (0 when resting) */
  lift:0,rest:0,    /* when the finger came up, and when the piece finished growing */
  z:0,vel:0,        /* how far the finished piece has moved, and its speed, easing in and out */
+ cam:{zoom:1,x:0,y:0}, /* the camera, see camera.js */
+ back:null,        /* its way back to the whole piece, while it lasts */
  prev:0,           /* time of the last frame */
  open:null,        /* the open menu */
  all:null,         /* the all-styles view, see overview.js */
  bleed:0,          /* how far the canvas runs past the top and bottom of the page, to sit under Safari's toolbar on a phone */
- side:false,       /* buttons down the left side instead of along the bottom */
- dialY:0,dialK:1   /* the ring moves and shrinks to stay clear of the open menu */
+ side:false,       /* buttons down the left side instead of along the bottom: always the shorter side */
+ clear:{left:0,foot:0}, /* the room the buttons take from either edge */
+ dialX:0,dialY:0,dialK:1   /* the ring moves and shrinks to stay clear of the open menu */
 };
 
 const KEY='thallo:v3';
