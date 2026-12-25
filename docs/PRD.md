@@ -12,9 +12,10 @@ You draw something on a clear screen. A moment after you stop, it slowly grows i
 
 The name is Greek: Thallo was the goddess of spring buds, and her name comes from the word for blooming.
 
-**Build two apps:**
+**Build three apps, in this order:**
 1. A web app.
-2. An iPhone app, after the web app.
+2. An iPhone app.
+3. A watch app. See section 11b.
 
 There is no Android app. Android phones use the web app.
 
@@ -89,7 +90,7 @@ On the web, use the left side when the window is taller than it is wide **and** 
 | Line style | A squiggle at the current weight | Menu: thin, medium, bold, filled |
 | Motion | A pinwheel that spins while motion is on | Turns motion on or off. Off eases to a stop and holds that frame |
 | Shuffle | A fanned hand of cards | Changes everything but the drawing. With no drawing, uses a starter shape |
-| Save | Arrow into a tray | Menu: photo, animated GIF, SVG |
+| Save | Arrow into a tray | Menu, web: three sizes, a still picture (JPEG, GIF, SVG) and an animation (MP4, GIF, SVG). iPhone: photo and video |
 
 ### Rules for menus
 - A menu opens beside its own button, and **one outline wraps the button and menu together**.
@@ -128,7 +129,7 @@ Nothing on the main screen uses words. Names appear only as labels:
 - Lines are drawn twice as heavy in the tiles so they read when small, easing back to normal during the zoom.
 - Colors, copies, line style, motion and shuffle all work here and change every tile.
 - Choosing a style from the repeat menu flies into it.
-- Saving a photo here saves the whole sheet. GIF and SVG are off.
+- Saving a photo here saves the whole sheet, and so does a still GIF on the web. Animations and SVG are off.
 - The button is off until something is drawn.
 
 ## 7. Color
@@ -154,17 +155,34 @@ Exact values are in the prototype: `THEMES`, `RAINBOW`, `SPECTRUM`.
 
 | Format | What it holds | Notes |
 | --- | --- | --- |
-| Photo (JPEG) | What is on screen now, without buttons | Long side about 2,800 px, quality 0.94 |
-| Animated GIF | One full cycle of the motion, **not** the growth | Loops with no visible jump. Long side up to 680 px, 60 ms a frame, 24 to 200 frames |
-| SVG | The current frame | Small and clean: reuse one path where copies allow, join straight runs, drop doubled lines |
+| Photo (JPEG) | What is on screen now, without buttons | Quality 0.94 |
+| GIF picture (web) | The same | 256 colors |
+| SVG (web) | The current frame | Small and clean: reuse one path where copies allow, join straight runs, drop doubled lines |
+| Video (MP4) | Whole cycles of the motion until at least 8 seconds are full, **not** the growth | H.264, 60 frames a second |
+| Animated GIF (web) | One full cycle of the motion | 60 ms a frame, 24 to 200 frames |
+| Animated SVG (web) | One full cycle of the motion | No scripts. Most styles are 5 to 500 KB. The infinite disk is 2 to 6 MB, because every copy bends differently at every moment |
 
-- Progress on the GIF shows as a fill sweeping around its button.
+**The iPhone app saves two things, both straight to Photos:** a photo (long side 2,800 px) and a video (1,920 px). Robert chose this on December 24, 2026.
+
+**The web app offers all six, in three sizes.** Medium is the default and the choice is remembered. An SVG has no size, since it stays sharp at any. Long side in pixels, from `web/shared/design.json`:
+
+| | Small | Medium | Large |
+| --- | --- | --- | --- |
+| JPEG | 1,400 | 2,800 | 4,096 |
+| GIF picture | 680 | 1,400 | 2,800 |
+| Animated GIF | 480 | 680 | 1,000 |
+| MP4 | 1,280 | 1,920 | 2,560 |
+
+
+- Progress on a GIF or video shows as a fill sweeping around its button.
 - Success glows and failure shakes. Announce both to screen readers.
 - Prototype GIFs ran from 2 to 8 MB. The rainbow bloom is the largest because its colors take seven rounds to repeat.
 
-**Web:** on a touch screen, offer the file through the system share sheet when `navigator.canShare({files})` allows it. Everywhere else, download it, because a computer's share sheet may have no way to save a file. If neither works, show the picture full screen to press and hold. If a slow GIF outlasts the tap's permission to share, show the picture, and a tap on it opens the share sheet. Safari has [dropped its save-to-Photos option for images before](https://developer.apple.com/forums/thread/729782), so check this on a real iPhone.
+**Web:** on a touch screen, offer the file through the system share sheet when `navigator.canShare({files})` allows it. Everywhere else, download it, because a computer's share sheet may have no way to save a file. If neither works, show the picture full screen to press and hold. If a slow GIF or video outlasts the tap's permission to share, show it, and a tap on it opens the share sheet. Safari has [dropped its save-to-Photos option for images before](https://developer.apple.com/forums/thread/729782), so check this on a real iPhone.
 
-**iPhone:** save photos and GIFs straight to Photos with add-only permission, and offer the share sheet for all three.
+**MP4 on the web** is made by the browser's own encoder, so nothing is uploaded and nothing was added. A browser without one does not show the button. Safari claims to support the best H.264 setting and then stops after a few frames, so the app gives up on a setting after 3 silent seconds and tries the next.
+
+**iPhone:** ask for add-only permission on the first save. After a no, a later press opens the app's page in Settings.
 
 ## 10. Web app
 
@@ -213,16 +231,27 @@ Some scenes draw more than 4,000 copies in every frame. Core Graphics may not ke
 ### App Store
 - Uploads currently [need Xcode 26 or later](https://developer.apple.com/news/upcoming-requirements/?id=11092022a). Apple says that from [April 2027 they need the iOS 27 SDK](https://developer.apple.com/ios/submit/). Check both pages before submitting.
 - Add `NSPhotoLibraryAddUsageDescription`. Without it the app [crashes when it asks to save](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app).
-- Save GIFs from a file, not from memory, and confirm on a device that they still animate. A developer reported that [saving from memory re-encoded images on iOS 26.6](https://developer.apple.com/forums/thread/845667).
 - Include a privacy manifest. The privacy label should be "Data Not Collected".
 - Add a privacy page on awrylabs.com and link it from the app and the listing.
+
+## 11b. Watch app
+
+**In scope from December 24, 2026.** Robert's idea: the whole screen is the drawing, and the menu hides under one tiny button in a corner.
+
+- **Menus:** tap the corner button for the base menu, the same eight buttons as the phone. Tap one to open its own menu in its place. The corner button goes back a step, then closes. Shuffle and motion act at once, as on the phone.
+- **Drawing:** a finger draws, the 2 second pause runs, and it grows. A tap grows it again. Same engine, themes, timing and names as the phone.
+- **Corner (default):** bottom left. The clock sits top right, and the system uses the top left.
+- **Touch targets:** the button looks tiny but its touch area is 44 points. Eight buttons fit in a 3 by 3 grid. Longer menus, such as colors, scroll.
+- **Drawing speed is the risk. Apple does not offer Metal on the watch,** so the phone's drawing code will not run there. Choose between SpriteKit and SwiftUI Canvas with a speed test on a real watch before building any interface, as in P1. The slowest styles may need fewer copies.
+
+Not decided: see section 15.
 
 ## 12. Quality bar
 
 **Both apps.** Ticks are for the web app so far (W3, December 24, 2026). The iPhone app has to earn its own.
 - [x] Copy 0 of round 0 sits exactly on the user's lines when growth begins, in every style.
 - [x] Every scene in `fixtures/scenes.json` matches within the tolerance in `docs/ENGINE.md`.
-- [x] Every style loops: the frame at one full loop matches the frame at zero. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs melt the last 10 frames into the first to hide it. In kaleidoscope and shrink, colored by copy, crossing lines can also swap which color is on top once a loop. The prototype does the same.
+- [x] Every style loops: the frame at one full loop matches the frame at zero. Filled kaleidoscope, shrink and branches may differ where copies overlap, and their GIFs and videos melt the last 0.6 seconds into the first to hide it. In kaleidoscope and shrink, colored by copy, crossing lines can also swap which color is on top once a loop. The prototype does the same.
 - [ ] 60 frames a second in all nine styles on the target phone, and at least 30 in the all-styles view. *Needs a real iPhone.*
 - [x] Works fully in airplane mode. *Tested with the server off. An app installed on the home screen must be opened once with a connection first, because iOS gives it separate storage.*
 - [x] With Reduce Motion on: no growth animation, motion starts off, zooms are instant.
@@ -251,8 +280,10 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 | P1 | Drawing speed test on a real iPhone | Core Graphics or Metal is chosen, with numbers. *Metal chosen from simulator numbers. The iPhone run is still to do* |
 | P2 | Port the engine to Swift | The same fixtures pass in Xcode. *Done December 24, 2026: `ios/ThalloEngine/`* |
 | P3 | Drawing, growth, motion, gestures and menus | Matches the web app side by side. *Done in the simulator December 24, 2026: `ios/Thallo/`. Still to try on a real iPhone* |
-| P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone |
+| P4 | All-styles view, history and saving | Every box in section 12 is ticked for iPhone. *Done in the simulator December 24, 2026. Still to try on a real iPhone* |
 | P5 | TestFlight, then App Store | Submitted |
+| A1 | Watch: drawing speed test on a real Apple Watch | SpriteKit or Canvas is chosen, with numbers |
+| A2 | Watch: drawing, growth, motion and the corner menu | Matches section 11b on the smallest and largest current watch |
 
 **Only Robert can do these:** the App Store Connect record and signing, the web address settings, checking that the name Thallo is free on the App Store, testing on his iPhone, and choosing the icon.
 
@@ -262,3 +293,6 @@ Stop after each milestone, show Robert, and wait for his go-ahead.
 2. Is `thallo.awrylabs.com` the right address?
 3. ~~Should the code be public, like Kindling and WOPR, or private, like Morass?~~ Private.
 4. ~~What should the icon be?~~ Eight outlined petals, each its own hue, on the dark Slate ground (`web/icons/icon.svg`).
+5. Watch: does it ship with the first iPhone version, or after it? *Planned after.*
+6. Watch: should the crown change size? It is the natural control, but it is a new one.
+7. Watch: what do History, See every style and Save do on so small a screen? Saving could send the drawing to the phone instead of making files on the watch.

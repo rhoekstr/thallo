@@ -1,5 +1,5 @@
 /* The nine ways to repeat. Each takes k (the measured drawing), the screen, U (half its shorter side) and
-   run (S: the look, P: growth, z: motion), and leaves the number of rounds in run.N.
+   run (S: the look, P: growth, z: motion, every: see scene.js), and leaves the number of rounds in run.N.
    A copy holds x, y, scale, rotation, flip, round m, index i of n, and its opacity.
    Copy 0 of round 0 is always the drawing itself, exactly where it was drawn. */
 import{TAU,clamp,lerp,ease,dist}from'./math.js';
@@ -75,22 +75,22 @@ function plane(p){if(PLANES[p])return PLANES[p];const q={3:8,4:5,5:4,6:4}[p]||3,
  let row=tiles.slice();for(let d=1;d<16&&row.length&&tiles.length<900;d++){const next=[];for(const[g]of row)for(let k=0;k<p;k++){const t=move(move(move(g,spinBy(k*TAU/p)),slide(2*r)),spinBy(Math.PI)),id=key(t);if(seen.has(id)||1/(t[0][0]**2+t[0][1]**2)<.006)continue;seen.add(id);next.push([t,d])}tiles.push(...next);row=next}
  return PLANES[p]={r,tiles,deep:tiles[tiles.length-1][1]}}
 export function disk(k,w,h,U,run){
- const{S,P,z}=run;
+ const{S,P,z,every}=run;
  const p=S.n,A=TAU/p,{r,tiles,deep}=plane(p),Rd=Math.min(w,h)*.485,odd=p%2?Math.PI/p:0,fly=z*FLY,e=fly-Math.round(fly),view=move(move(spinBy(-odd/2),slide(2*r*e)),spinBy(odd*(e+.5))),size=lerp(U/Rd,Math.tanh(r/2)*(.62+.8*pos(S))/k.R,ease(P)),lean=S.tw.disk*A*ease(P),out=[],late=Math.min(1,7/deep);run.N=1+Math.min(7,deep);
- for(const[g,m]of tiles){const grown=m&&!z?ease(P-1-(m-1)*late):1;if(grown<=0)continue;const G=move(view,g),big=1/(G[0][0]**2+G[0][1]**2),px=big*size*k.R*Rd;if(px<1.3)continue;const o=at0(G,0,0),v=Math.atanh(Math.min(.9999,Math.hypot(...o)))/r,skip=px<7?5:px<16?3:px<40?2:1;
-  for(let i=0;i<p;i++){const t=m||z?{on:true,r:i*A}:sweep(P,i,p,A);if(!t.on)continue;const C=Math.cos(t.r+lean)*size*grown,D=Math.sin(t.r+lean)*size*grown,to=(x,y)=>{const q=at0(G,x*C-y*D,x*D+y*C);return[q[0]*Rd,q[1]*Rd]},mid=to(k.T[0]*.6,k.T[1]*.6);
-   out.push({L:bend(k,to,skip),v,turn:Math.atan2(mid[1],mid[0])/TAU,s:big*size*Rd*grown,a:grown})}}
+ for(const[j,[g,m]]of tiles.entries()){const grown=m&&!z?ease(P-1-(m-1)*late):1;if(grown<=0)continue;const G=move(view,g),big=1/(G[0][0]**2+G[0][1]**2),px=big*size*k.R*Rd;if(px<1.3&&!every)continue;const o=at0(G,0,0),v=Math.atanh(Math.min(.9999,Math.hypot(...o)))/r,skip=px<7?5:px<16?3:px<40?2:1;
+  for(let i=0;i<p;i++){if(every&&!every(j*p+i))continue;const t=m||z?{on:true,r:i*A}:sweep(P,i,p,A);if(!t.on)continue;const C=Math.cos(t.r+lean)*size*grown,D=Math.sin(t.r+lean)*size*grown,to=(x,y)=>{const q=at0(G,x*C-y*D,x*D+y*C);return[q[0]*Rd,q[1]*Rd]},mid=to(k.T[0]*.6,k.T[1]*.6);
+   out.push({...(every?{id:j*p+i,to,seen:px>=1.3}:{L:bend(k,to,skip)}),v,turn:Math.atan2(mid[1],mid[0])/TAU,s:big*size*Rd*grown,a:grown})}}
  return out.reverse()}
 const bend=(k,to,skip)=>k.lines.map(l=>{const o=[];for(let i=0;i<l.length;i+=skip)o.push(to(l[i][0],l[i][1]));if((l.length-1)%skip)o.push(to(...l[l.length-1]));o.closed=l.closed;return o});
 
 /* Two whirlpools: rows of copies wind out of one point and into the other, with the drawing itself in the middle */
 export function whirl(k,w,h,U,run){
- const{S,P,z}=run;
+ const{S,P,z,every}=run;
  const n=Math.max(4,S.n),A=TAU/n,tall=h>w*1.15,Rw=Math.max(w,h)/2*.618,gap=.92*A,size=A*(.3+.52*pos(S))/k.half,f=z-Math.floor(z),W=Math.floor(z),lean=S.tw.whirl,rows=Math.ceil(4.6/gap),out=[],q0=ease(P);run.N=1+Math.min(8,rows);
- for(let m=-rows;m<=rows;m++)for(let i=0;i<n;i++){let c=i>n/2?i-n:i;const first=!m&&!i,p=first||z?1:ease(P-Math.min(8,Math.abs(m)*.8+Math.abs(c)*.6));if(p<=0)continue;
+ for(let m=-rows;m<=rows;m++)for(let i=0;i<n;i++){const id=(m+rows)*n+i;if(every&&!every(id))continue;let c=i>n/2?i-n:i;const first=!m&&!i,p=first||z?1:ease(P-Math.min(8,Math.abs(m)*.8+Math.abs(c)*.6));if(p<=0)continue;
   const u0=(m+f)*gap,v0=(c+(m+f)*lean)*A,g=size*p,to=(x,y)=>{let a=x-k.M[0],b=y-k.M[1];if(tall)[a,b]=[b,-a];const e=Math.exp(u0+a*g),t=v0+b*g,X=e*Math.cos(t),Y=e*Math.sin(t),d=(X+1)**2+Y*Y||1e-9;let r=[(X*X+Y*Y-1)/d*Rw,2*Y/d*Rw];if(tall)r=[-r[1],r[0]];return first&&!z&&q0<1?[lerp(x*U,r[0],q0),lerp(y*U,r[1],q0)]:r};
-  const mid=to(k.M[0],k.M[1]),far=Math.hypot(...mid),e=Math.exp(u0),s=g*2*e/((e*Math.cos(v0)+1)**2+(e*Math.sin(v0))**2)*Rw,span=s*k.half;if(far>Math.hypot(w,h)/2+span*2.2||span>Math.max(w,h)*1.6||span<1)continue;
-  out.push({L:bend(k,to,span<7?5:span<16?3:span<40?2:1),v:m+f,i,n,s:first&&!z?lerp(U,s,q0):s,a:p})}
+  const mid=to(k.M[0],k.M[1]),far=Math.hypot(...mid),e=Math.exp(u0),s=g*2*e/((e*Math.cos(v0)+1)**2+(e*Math.sin(v0))**2)*Rw,span=s*k.half;const seen=!(far>Math.hypot(w,h)/2+span*2.2||span>Math.max(w,h)*1.6||span<1);if(!seen&&!every)continue;
+  out.push({...(every?{id,to,seen}:{L:bend(k,to,span<7?5:span<16?3:span<40?2:1)}),v:m+f,i,n,s:first&&!z?lerp(U,s,q0):s,a:p})}
  return out}
 function motif(k){ /* the longest stroke, simplified to a few straight pieces, running from 0,0 to 1,0 */
  let p=k.raw.reduce((a,b)=>b.length>a.length?b:a);if(p.length<2)return null;

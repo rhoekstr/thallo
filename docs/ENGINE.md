@@ -26,7 +26,7 @@ If any stroke is closed, closed strokes fill and open ones are drawn as veins. I
 
 ## Scenes
 
-`scene(w, h)` returns one of three shapes. Drawing code should need nothing else.
+`scene(w, h)` returns one of three shapes. Drawing code should need nothing else. The animated SVG also passes `every`, which keeps copies that are out of sight so each one can be followed through its motion.
 
 | Kind | Styles | Contents |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ A copy's transform is translate, then rotate, then scale, then mirror x when `f`
 
 ## Motion and loops
 
-`period()` is how far z runs before the shape repeats. `loopLength()` also waits for the colors to repeat, and is what the GIF uses.
+`period()` is how far z runs before the shape repeats. `loopLength()` also waits for the colors to repeat, and is what saved animations use.
 
 | Style | Period in z | Why it repeats |
 | --- | --- | --- |

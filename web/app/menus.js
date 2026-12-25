@@ -26,7 +26,7 @@ export function sync(){
  $('b-pal').innerHTML=trio(three(stops(S,t),S.rain));$('b-rep').innerHTML=ICON[S.mode];$('b-pen').innerHTML=PENS[S.pen];
  $('ground').innerHTML=I(L?'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/>':'<circle cx="12" cy="12" r="4.300"/>'+ring(8,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 4.200V2"/>`));$('ground').hidden=!THEMES[S.theme].l;
  tools();layGrid();place();quiet();ask()}
-export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);$('gif').disabled=$('svg').disabled=!!all}
+export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);for(const i of['gif','svg','mp4','dance'])$(i).disabled=!!all}
 
 /* u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side */
 const MENUS=['hist','pal','rep','pen','out'];

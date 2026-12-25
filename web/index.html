@@ -5,7 +5,7 @@
 <title>Thallo</title>
 <meta name="description" content="Draw something and watch it bloom. A free drawing toy by Awry Labs.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
 <meta name="theme-color" content="#171B22" id="tint">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -45,11 +45,23 @@
   <div id="turn" role="radiogroup" aria-label="How many copies"></div>
  </div>
  <div class="tray" id="t-pen" hidden><div id="pen" role="radiogroup" aria-label="Line or filled shape"></div></div>
- <div class="tray" id="t-out" hidden><div>
-  <button id="jpg" aria-label="Save photo"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><circle cx="8" cy="9.5" r="1.8"/><path d="m3 17 5.5-4.500 4 3 4-4.500 5 5"/></svg></button>
-  <button id="gif" aria-label="Save animated GIF"><svg viewBox="0 0 24 24"><rect x="2.500" y="4" width="19" height="16" rx="3"/><path d="M6.500 4v16M17.500 4v16M2.500 9.300h4M2.500 14.700h4M17.500 9.300h4M17.500 14.700h4"/><path d="M10.300 9.300v5.400l4-2.700Z" fill="currentColor"/></svg></button>
-  <button id="svg" aria-label="Save SVG"><svg viewBox="0 0 24 24"><path d="M4.500 18C5 8 19 16 19.500 6"/><rect x="2" y="16" width="5" height="5" rx="1"/><rect x="17" y="3" width="5" height="5" rx="1"/></svg></button>
- </div></div>
+ <div class="tray" id="t-out" hidden>
+  <div id="size" role="radiogroup" aria-label="Size of the saved file">
+   <button role="radio" data-v="0" aria-label="Small"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="7" height="7" rx="2.2"/></svg></button>
+   <button role="radio" data-v="1" aria-label="Medium"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.7"/></svg></button>
+   <button role="radio" data-v="2" aria-label="Large"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.3"/></svg></button>
+  </div>
+  <div role="group" aria-label="Still picture">
+   <button id="jpg" aria-label="Save photo"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><circle cx="8" cy="9.5" r="1.8"/><path d="m3 17 5.5-4.500 4 3 4-4.500 5 5"/></svg></button>
+   <button id="pix" aria-label="Save GIF picture"><svg viewBox="0 0 24 24"><rect x="2.500" y="4" width="19" height="16" rx="3"/><path d="M2.500 16.500h3.500v-3h3.500v-3h3.500v3h3.500v3h5" stroke-linejoin="miter"/></svg></button>
+   <button id="svg" aria-label="Save SVG"><svg viewBox="0 0 24 24"><path d="M4.500 18C5 8 19 16 19.500 6"/><rect x="2" y="16" width="5" height="5" rx="1"/><rect x="17" y="3" width="5" height="5" rx="1"/></svg></button>
+  </div>
+  <div role="group" aria-label="Animation">
+   <button id="mp4" aria-label="Save video"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13.500" height="12" rx="3"/><path d="m15.500 10.800 6-3.300v9l-6-3.300"/></svg></button>
+   <button id="gif" aria-label="Save animated GIF"><svg viewBox="0 0 24 24"><rect x="2.500" y="4" width="19" height="16" rx="3"/><path d="M6.500 4v16M17.500 4v16M2.500 9.300h4M2.500 14.700h4M17.500 9.300h4M17.500 14.700h4"/><path d="M10.300 9.300v5.400l4-2.700Z" fill="currentColor"/></svg></button>
+   <button id="dance" aria-label="Save animated SVG"><svg viewBox="0 0 24 24"><path d="M4.500 18C5 8 19 16 19.500 6"/><rect x="2" y="16" width="5" height="5" rx="1"/><rect x="17" y="3" width="5" height="5" rx="1"/><path d="M14.500 14.500v7.500l6.500-3.750Z" fill="currentColor" stroke-width="1.200"/></svg></button>
+  </div>
+ </div>
  <div id="dock">
   <button id="b-hist" aria-label="History" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3.700 8.800A9 9 0 1 1 3 12M3.200 3.600v5.300h5.300M12 7.300V12l3.300 2"/></svg></button>
   <button id="b-pal" aria-label="Colors" aria-expanded="false"></button>
@@ -62,7 +74,7 @@
  </div>
 </div>
 <div id="tip" aria-hidden="true"></div>
-<div id="pic" role="dialog" aria-label="Your picture" hidden><img id="shot" tabindex="-1" alt="Your picture. Press and hold it to save."></div>
+<div id="pic" role="dialog" aria-label="Your picture" hidden><img id="shot" tabindex="-1" alt="Your picture. Press and hold it to save."><video id="film" tabindex="-1" muted loop autoplay playsinline hidden></video></div>
 <p class="sr" id="say" role="status"></p>
 
 </body>

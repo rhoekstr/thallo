@@ -13,7 +13,7 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
 - `reference/`: pictures of the screens.
 - `web/`: the web app. No build step.
   - `engine/`: the math. No screen or browser calls.
-  - `draw/`: turns a scene into canvas or SVG.
+  - `draw/`: turns a scene into canvas, SVG or animated SVG, and wraps video frames in an MP4.
   - `app/`: buttons, gestures, history and saving.
   - `shared/`: plain data both apps use. Change themes, defaults, timing and names here only.
   - `sw.js`: offline use. It lists every file in `web/`.
@@ -21,8 +21,8 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
 - `tests/`: Run `node --test tests/*.mjs` after any change in `web/`.
 - `.github/workflows/publish.yml`: runs the tests, then publishes `web/` to GitHub Pages. Once Pages is on, **a push to `main` that touches `web/` goes live.**
 - `ios/`: the iPhone app. iOS 27 or later, drawn with Metal.
-  - `ThalloEngine/`: the math in Swift. No screen calls. Run `swift test --package-path ios/ThalloEngine` after any change here, in `fixtures/` or in `web/shared/`.
-  - `Thallo/`: the app. Open `Thallo.xcodeproj` in Xcode. `Studio` holds the state, `ArtView` the fingers, `ArtRenderer` the drawing, `Layout` where buttons go. It reads `web/shared/` directly. Set `THALLO_DEMO` to a file of strokes and a look to open a debug build on one still picture.
+  - `ThalloEngine/`: the math in Swift, and undo history. No screen calls. Run `swift test --package-path ios/ThalloEngine` after any change here, in `fixtures/` or in `web/shared/`.
+  - `Thallo/`: the app. Open `Thallo.xcodeproj` in Xcode. `Studio` holds the state, `ArtView` the fingers, `ArtRenderer` the drawing, `Layout` where buttons go, `AllStyles` the nine-tile view, `Saving` photos and video, `Store` what survives closing. It reads `web/shared/` directly. Set `THALLO_DEMO` to a file of strokes and a look to open a debug build on one still picture.
   - `SpeedTest/`: a throwaway app that times drawing. See its README.
 
 Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`. Offline use is off at `localhost` so edits show up; open http://127.0.0.1:8000 to test it.

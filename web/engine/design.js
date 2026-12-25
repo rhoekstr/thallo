@@ -11,6 +11,7 @@ export const COPIES=design.copies;
 export const NAME={...design.names.styles,...design.names.pens,...design.names.mix,...design.names.by};
 export const TIMING=design.timing;
 export const HISTORY=design.history;
+export const SAVING=design.saving; /* small, medium and large: the long side in pixels */
 export const STARTS=shapes.starters;
 export const HINT=shapes.hint;
 /* the look a new visitor starts with, and what reset returns to */

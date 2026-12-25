@@ -4,7 +4,7 @@ import{scene}from'../engine/scene.js';
 import{pos,turnBy,phi}from'../engine/motion.js';
 
 /* ---------- SVG file: one path, reused; edge fractals get their straight runs joined and doubles dropped */
-function edgePath(segs){let d='',cx=NaN,cy=NaN,run=null;const seen=new Set(),key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+export function edgePath(segs){let d='',cx=NaN,cy=NaN,run=null;const seen=new Set(),key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
  const flush=()=>{if(!run)return;const[x,y,X,Y]=run,a=f2(x)+' '+f2(y),b=f2(X)+' '+f2(Y);run=null;if(a===b)return;const q=key(a,b);if(seen.has(q))return;seen.add(q);d+=(cx===a?'':'M'+a)+'L'+b;cx=b};
  for(const s of segs){if(run&&run[2]===s[0]&&run[3]===s[1]){const ax=run[2]-run[0],ay=run[3]-run[1],bx=s[2]-s[0],by=s[3]-s[1];if(Math.abs(ax*by-ay*bx)<1e-7*Math.hypot(ax,ay)*Math.hypot(bx,by)&&ax*bx+ay*by>0){run[2]=s[2];run[3]=s[3];continue}}
   flush();run=[s[0],s[1],s[2],s[3]]}flush();return d}
@@ -16,7 +16,7 @@ function nested(sc){const{S,z}=sc; /* each level is one rosette plus links to th
   if(m<lv)for(let i=0;i<n;i++)o+=`<use href="#${id(m+1,m?b:i)}" transform="rotate(${deg(i*TAU/n)})${kid}"${own&&!m?` ${paintAs}="${top[i].c}"`:''}/>`;return o};
  let defs='';for(let b=0;b<(arms?n:1);b++)for(let m=lv;m>0;m--)defs+=`<g id="${id(m,b)}">${level(m,b)}</g>`;
  return{defs,use:`<g transform="rotate(${deg(top[0].r)})scale(${f2(top[0].s)})">${level(0)}</g>`}}
-const outline=segs=>{const p=[];for(const s of segs){const q=[s[2],s[3]],b=p[p.length-1],a=p[p.length-2];if(a&&Math.abs((b[0]-a[0])*(q[1]-b[1])-(b[1]-a[1])*(q[0]-b[0]))<1e-6&&(b[0]-a[0])*(q[0]-b[0])+(b[1]-a[1])*(q[1]-b[1])>0)p.pop();p.push(q)}return'M'+p.map(q=>f2(q[0])+' '+f2(q[1])).join('L')+'Z'};
+export const outline=segs=>{const p=[];for(const s of segs){const q=[s[2],s[3]],b=p[p.length-1],a=p[p.length-2];if(a&&Math.abs((b[0]-a[0])*(q[1]-b[1])-(b[1]-a[1])*(q[0]-b[0]))<1e-6&&(b[0]-a[0])*(q[0]-b[0])+(b[1]-a[1])*(q[1]-b[1])>0)p.pop();p.push(q)}return'M'+p.map(q=>f2(q[0])+' '+f2(q[1])).join('L')+'Z'};
 export function toSVG(run,w,h){
  const S=run.S,sc=scene(run,w,h),t=tokens(S);let defs='',art='';
  if(sc){const cut=sc.far?'#000':t[0];
