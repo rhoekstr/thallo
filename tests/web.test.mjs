@@ -10,7 +10,7 @@ const WEB=new URL('../web/',import.meta.url),read=f=>fs.readFileSync(new URL(f,W
 const code=fs.readdirSync(WEB,{recursive:true}).filter(f=>/\.(js|html|css|json|webmanifest)$/.test(f)&&!f.startsWith('vendor'));
 
 test('offline list is current (if not, run node tools/stamp.mjs)',()=>assert.equal(read('sw.js'),stamped()));
-test('nothing points outside the app, but for the links on its awryLabs page',()=>{for(const f of code)assert.deepEqual((read(f).match(/https?:\/\/[^\s"'`)]+/g)||[]).filter(u=>!['http://www.w3.org/2000/svg','https://awrylabs.com/','https://awrylabs.com/thallo/privacy/'].includes(u)&&!u.startsWith('https://thallo.awrylabs.com/')),[],f)});
+test('nothing points outside the app, but for the links on its awryLabs page',()=>{for(const f of code)assert.deepEqual((read(f).match(/https?:\/\/[^\s"'`)]+/g)||[]).filter(u=>!['http://www.w3.org/2000/svg','https://schema.org','https://awrylabs.com/','https://awrylabs.com/thallo/privacy/'].includes(u)&&!u.startsWith('https://thallo.awrylabs.com/')),[],f)});
 test('the engine makes no browser calls',()=>{for(const f of code.filter(f=>f.startsWith('engine')))assert.doesNotMatch(read(f),/\b(document|window|localStorage|performance|navigator|requestAnimationFrame|matchMedia)\b/,f)});
 test('growth starts exactly on the drawing',()=>{for(const mode of ORDER)for(const strokes of STARTS){
  const [w,h]=[390,844],sc=scene({S:{...base,strokes,mode},P:0,z:0},w,h);
