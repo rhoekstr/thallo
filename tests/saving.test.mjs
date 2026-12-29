@@ -24,7 +24,7 @@ test('MP4 wrapper',()=>{
  /* the address in the file leads to the first frame */
  assert.deepEqual([...f.slice(v.getUint32(find('stco')+16))],[9,9,9,8,7,7]);
  assert.equal(v.getUint32(find('mvhd')+20),60);assert.equal(v.getUint32(find('mvhd')+24),3);
- assert.deepEqual([v.getUint16(find('avc1mp4')<0?0:find('avcC')-54),v.getUint16(find('avcC')-52)],[640,1280])});
+ assert.deepEqual([v.getUint16(find('avcC')-54),v.getUint16(find('avcC')-52)],[640,1280])});
 
 test('three sizes for each kind, small to large',()=>{for(const[k,v]of Object.entries(SAVING)){assert.equal(v.length,3,k);assert.ok(v[0]<v[1]&&v[1]<v[2],k)}});
 

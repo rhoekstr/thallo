@@ -1,10 +1,10 @@
 import{TAU,f2,f3}from'../engine/math.js';
 import{tokens}from'../engine/color.js';
 import{scene}from'../engine/scene.js';
-import{pos,turnBy,phi}from'../engine/motion.js';
+import{shrinkBy,turnBy,phi}from'../engine/motion.js';
 
 /* ---------- SVG file: one path, reused; edge fractals get their straight runs joined and doubles dropped */
-export function edgePath(segs){let d='',cx=NaN,cy=NaN,run=null;const seen=new Set(),key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+export function edgePath(segs){let d='',cx=NaN,run=null;const seen=new Set(),key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
  const flush=()=>{if(!run)return;const[x,y,X,Y]=run,a=f2(x)+' '+f2(y),b=f2(X)+' '+f2(Y);run=null;if(a===b)return;const q=key(a,b);if(seen.has(q))return;seen.add(q);d+=(cx===a?'':'M'+a)+'L'+b;cx=b};
  for(const s of segs){if(run&&run[2]===s[0]&&run[3]===s[1]){const ax=run[2]-run[0],ay=run[3]-run[1],bx=s[2]-s[0],by=s[3]-s[1];if(Math.abs(ax*by-ay*bx)<1e-7*Math.hypot(ax,ay)*Math.hypot(bx,by)&&ax*bx+ay*by>0){run[2]=s[2];run[3]=s[3];continue}}
   flush();run=[s[0],s[1],s[2],s[3]]}flush();return d}
@@ -14,7 +14,7 @@ const fine=v=>+v.toFixed(5),angle=r=>fine(((r*180/Math.PI)%360+360)%360); /* a s
 const levels=(sc,last,draw)=>{const{S,put,fill}=sc,own=S.by==='both'||S.by==='copy'&&!sc.far,top=put.filter(c=>!c.m),inked=(c,art)=>`<g ${fill?'fill':'stroke'}="${c.c}" stroke-width="${+c.lw.toPrecision(3)}">${art}</g>`;let o='';
  for(let m=0;m<=last;m++){const row=put.filter(c=>c.m===m);o+=own?top.map(t=>inked(row.find(c=>c.i===t.i),draw(m,t))).join(''):inked(row[0],top.map(t=>draw(m,t)).join(''))}return o};
 function nested(sc){
- const{S,z,put}=sc,top=put.filter(c=>!c.m),n=top.length,last=put[put.length-1].m,k=sc.k,q=.2+.42*pos(S),out=`translate(${fine(Math.cos(k.tip)*k.R)} ${fine(Math.sin(k.tip)*k.R)})rotate(${angle(turnBy(S)+phi(S,z))})scale(${fine(q)})`;
+ const{S,z,put}=sc,top=put.filter(c=>!c.m),n=top.length,last=put[put.length-1].m,k=sc.k,q=shrinkBy(S),out=`translate(${fine(Math.cos(k.tip)*k.R)} ${fine(Math.sin(k.tip)*k.R)})rotate(${angle(turnBy(S)+phi(S,z))})scale(${fine(q)})`;
  const part=(i,d)=>`<use href="#${d?'r'+(d-1):'s'}" transform="rotate(${angle(i*TAU/n)})${d?out:''}"/>`;
  /* r0 is one rosette, r1 a rosette of those, and so on */
  let defs='';for(let d=0;d<last;d++)defs+=`<g id="r${d}">${top.map((_,i)=>part(i,d)).join('')}</g>`;

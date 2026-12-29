@@ -1,4 +1,4 @@
-/* The rules the web app has to keep: a current offline list, no outside requests, and an engine with no browser calls. */
+/* The rules the web app has to keep: a current offline list, no outside requests, an engine with no browser calls, and files that all load. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,3 +20,5 @@ test('growth starts exactly on the drawing',()=>{for(const mode of ORDER)for(con
 test('the bloom fades its largest round out before dropping it',()=>{for(const strokes of STARTS)for(const pen of['mid','fill']){
  const at=z=>{const all=scene({S:{...base,strokes,mode:'bloom',pen},P:1e3,z},390,844).put,top=Math.max(...all.map(c=>c.s));return all.filter(c=>c.s===top).map(c=>c.a)};
  assert.ok(at(0).every(a=>a===1));assert.ok(at(.5).every(a=>Math.abs(a-.5)<1e-9));assert.ok(at(.9999).every(a=>a<.001));assert.ok(at(1).every(a=>a===1))}});
+/* There is no browser here, so files that need one stop at the first thing they ask it for. By then every file has been read and every import matched up. */
+for(const f of code.filter(f=>f.endsWith('.js')))test(`${f} loads`,()=>import(new URL(f,WEB)).then(()=>{},e=>assert.match(e.message,/^(matchMedia|self) is not defined$/)));

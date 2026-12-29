@@ -49,4 +49,4 @@ export function begin(speed){
  A.lift=0;A.P=0;A.z=A.vel=0;goHome();measure();
  if(still.matches){A.P=A.N;A.grow=0;A.rest=performance.now()}else{A.grow=clamp(TIMING.growth/A.N,TIMING.roundMin,TIMING.roundMax)/speed;A.prev=performance.now()}quiet();ask()}
 /* show a change at once, without growing again */
-export const settle=()=>{measure();if(A.all)A.all.todo=9;if(!A.grow)A.P=A.N;A.rest||=performance.now();A.prev=performance.now();ask()};
+export const settle=()=>{measure();if(A.all)A.all.todo=9;if(!A.grow&&!A.live)A.P=A.N;A.rest||=performance.now();A.prev=performance.now();ask()};

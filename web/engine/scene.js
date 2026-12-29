@@ -6,7 +6,7 @@
 import{clamp,lerp,ease}from'./math.js';
 import{tokens,stops,ramp}from'./color.js';
 import{sketch}from'./sketch.js';
-import{pos,growth,period}from'./motion.js';
+import{growth,period}from'./motion.js';
 import{PEN}from'./design.js';
 import{bloom,kaleido,shrink,sunflower,branches,dragon,disk,whirl,edges}from'./styles.js';
 
@@ -24,9 +24,9 @@ export function scene({S,live=null,P,z=0,bolder=1,zoom=1,every},w,h){
  const grad=Array.from({length:49},(_,i)=>[i/48,ramp(list,i/48*(S.rain?1.15:1.5)-(z?z/(period(S)*Math.max(1,Math.round(4/period(S)))):0))]);
  if(S.mode==='edges'){const e=edges(k,w,h,U,run);if(e){
   const sideC=j=>S.mix==='two'?step(j):ramp(list,j/e.n),col=s=>far?'#ffffff':both?spiral(s[4],e.n,e.spin?.fr||0,s[5]):S.by==='copy'?through(s[4],e.n,e.spin?.fr||0,sideC):step(s[5]);
-  return{S,z,N:run.N,limb:run.limb,t,far,cor,grad,k,U,edges:e,col,fill:fill&&!e.young,lw:lerp(W,W*.55,ease(P-1))}}}
+  return{S,z,N:run.N,t,far,cor,grad,k,U,edges:e,col,fill:fill&&!e.young,lw:lerp(W,W*.55,ease(P-1))}}}
  const flow=v=>ramp(list,v/list.length),curved={disk,whirl}[S.mode];
- if(curved){const curves=curved(k,w,h,U,run);for(const c of curves){c.c=far?'#ffffff':both?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):cycles(S.n))-c.v/list.length):spiral(c.i,c.n,0,c.v)):S.by==='copy'?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):1)):nth(c.i,c.n)):flow(c.v);c.lw=clamp(W*(c.s/U)**.75,.5/zoom,fill?6:W*1.7)*(fill?.6:1)}return{S,z,N:run.N,limb:run.limb,t,far,cor,grad,k,curves,fill}}
+ if(curved){const curves=curved(k,w,h,U,run);for(const c of curves){c.c=far?'#ffffff':both?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):cycles(S.n))-c.v/list.length):spiral(c.i,c.n,0,c.v)):S.by==='copy'?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):1)):nth(c.i,c.n)):flow(c.v);c.lw=clamp(W*(c.s/U)**.75,.5/zoom,fill?6:W*1.7)*(fill?.6:1)}return{S,z,N:run.N,t,far,cor,grad,k,curves,fill}}
  const put={bloom,kaleido,shrink,sunflower,branches,dragon}[S.mode]||bloom,all=put(k,w,h,U,run).filter(c=>every||Math.abs(c.x)<w/2+k.R*c.s&&Math.abs(c.y)<h/2+k.R*c.s);
  for(const c of all){c.c=far?'#ffffff':pick(c);c.lw=clamp(W*(c.s/U)**(S.mode==='sunflower'||S.mode==='dragon'?.45:.75),.6/zoom,fill?8:W*1.7)*(fill&&S.mode==='sunflower'?.6:1)/c.s}
  return{S,z,N:run.N,limb:run.limb,t,far,cor,grad,k,put:all,fill}

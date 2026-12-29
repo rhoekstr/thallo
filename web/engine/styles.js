@@ -4,7 +4,7 @@
    Copy 0 of round 0 is always the drawing itself, exactly where it was drawn. */
 import{TAU,clamp,lerp,ease,dist}from'./math.js';
 import{rdp,isClosed}from'./sketch.js';
-import{pos,growth,turnBy,phi,period,SEEDS,FLY}from'./motion.js';
+import{pos,growth,shrinkBy,turnBy,phi,period,SEEDS,FLY}from'./motion.js';
 
 const sweep=(P,i,n,A)=>{const p=ease(P*(n+1.5)-i*1);return i?{on:p>0,r:lerp((i-1)*A,i*A,p)}:{on:true,r:0}};
 export function bloom(k,w,h,U,run){
@@ -27,7 +27,7 @@ export function kaleido(k,w,h,U,run){
  return out}
 export function shrink(k,w,h,U,run){
  const{S,P,z}=run;
- const n=S.n,A=TAU/n,q=.2+.42*pos(S);let nodes=1,lv=0,tot=1;while(lv<6&&(tot+nodes*n)*n<8000&&q**(lv+1)>.008){nodes*=n;tot+=nodes;lv++}
+ const n=S.n,A=TAU/n,q=shrinkBy(S);let nodes=1,lv=0,tot=1;while(lv<6&&(tot+nodes*n)*n<8000&&q**(lv+1)>.008){nodes*=n;tot+=nodes;lv++}
  let reach=0;for(let i=0;i<=lv;i++)reach+=q**i;const s0=Math.min(w*.47,h*.44)/(k.R*reach),out=[];run.N=1+lv;
  const turn=phi(S,z),fr=turn/A;let row=[{x:0,y:0,s:lerp(U,s0,ease(P)),r:turn,b:0}];
  for(let m=0;m<=lv&&P>m-1e-9;m++){const next=[],p=m?ease(P-m):1;if(p<=0)break;for(const o of row)for(let i=0;i<n;i++){const v=m||turn?{on:true,r:o.r+i*A}:sweep(P,i,n,A);if(!v.on)continue;const b=m?o.b:i;out.push({x:o.x,y:o.y,s:o.s*p||1e-3,r:v.r,f:1,m,i:b,n,fr,a:p});
@@ -89,7 +89,7 @@ const bend=(k,to,few)=>(few?k.lines:k.fine()).map(l=>{const o=[],skip=few||1;for
 /* Two whirlpools: rows of copies wind out of one point and into the other, with the drawing itself in the middle */
 export function whirl(k,w,h,U,run){
  const{S,P,z,zoom,every}=run;
- const n=Math.max(4,S.n),A=TAU/n,tall=h>w*1.15,Rw=Math.max(w,h)/2*.618,gap=.92*A,size=A*(.3+.52*pos(S))/k.half,f=z-Math.floor(z),W=Math.floor(z),lean=S.tw.whirl,rows=Math.ceil((4.6+Math.log(zoom))/gap),out=[],q0=ease(P);run.N=1+Math.min(8,Math.ceil(4.6/gap));
+ const n=Math.max(4,S.n),A=TAU/n,tall=h>w*1.15,Rw=Math.max(w,h)/2*.618,gap=.92*A,size=A*(.3+.52*pos(S))/k.half,f=z-Math.floor(z),lean=S.tw.whirl,rows=Math.ceil((4.6+Math.log(zoom))/gap),out=[],q0=ease(P);run.N=1+Math.min(8,Math.ceil(4.6/gap));
  for(let m=-rows;m<=rows;m++)for(let i=0;i<n;i++){const id=(m+rows)*n+i;if(every&&!every(id))continue;let c=i>n/2?i-n:i;const first=!m&&!i,p=first||z?1:ease(P-Math.min(8,Math.abs(m)*.8+Math.abs(c)*.6));if(p<=0)continue;
   const u0=(m+f)*gap,v0=(c+(m+f)*lean)*A,g=size*p,to=(x,y)=>{let a=x-k.M[0],b=y-k.M[1];if(tall)[a,b]=[b,-a];const e=Math.exp(u0+a*g),t=v0+b*g,X=e*Math.cos(t),Y=e*Math.sin(t),d=(X+1)**2+Y*Y||1e-9;let r=[(X*X+Y*Y-1)/d*Rw,2*Y/d*Rw];if(tall)r=[-r[1],r[0]];return first&&!z&&q0<1?[lerp(x*U,r[0],q0),lerp(y*U,r[1],q0)]:r};
   const mid=to(k.M[0],k.M[1]),far=Math.hypot(...mid),e=Math.exp(u0),s=g*2*e/((e*Math.cos(v0)+1)**2+(e*Math.sin(v0))**2)*Rw,span=s*k.half,near=span*zoom;const seen=!(far>Math.hypot(w,h)/2+span*2.2||span>Math.max(w,h)*1.6||near<1);if(!seen&&!every)continue;
@@ -112,7 +112,7 @@ function build(v,n,d,t){ /* n sides, d rounds, the last round risen by t from fl
 let fitted={};
 export function edges(k,w,h,U,run){
  const{S,P,z}=run;
- const M=motif(k);if(!M)return null;const n=Math.min(S.n,12),v=M.u,j=v.length-1,want=1+Math.round(pos(S)*5);let d=1;while(d<want&&n*j**(d+1)<=50000)d++;run.N=d;
+ const M=motif(k);if(!M)return null;const n=S.n,v=M.u,j=v.length-1,want=1+Math.round(pos(S)*5);let d=1;while(d<want&&n*j**(d+1)<=50000)d++;run.N=d;
  const key=[n,d,w,h].join();if(fitted.k!==k||fitted.key!==key){let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const s of build(v,n,d,1)){a=Math.min(a,s[0]);b=Math.min(b,s[1]);c=Math.max(c,s[0]);e=Math.max(e,s[1])}fitted={k,key,f:Math.min(w*.9/(c-a||1),h*.82/(e-b||1)),x:(a+c)/2,y:(b+e)/2}}
  const F=fitted,at=(x,y)=>[(x-F.x)*F.f,(y-F.y)*F.f],full=Math.min(d,Math.floor(P)+1);
  const spin={a:phi(S,z),x:-F.x*F.f,y:-F.y*F.f,fr:phi(S,z)/(TAU/n)};

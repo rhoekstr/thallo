@@ -3,7 +3,7 @@ import{clamp}from'../engine/math.js';
 import{tokens,stops,rgb,lum}from'../engine/color.js';
 import{THEMES,SPECTRUM,NAME,COPIES,STARTS,TIMING,base}from'../engine/design.js';
 import{shuffle,starter}from'../engine/shuffle.js';
-import{A,$,art,lookOf}from'./state.js';
+import{A,$,art,lookOf,still}from'./state.js';
 import{ask,begin,settle,quiet}from'./stage.js';
 import{note,keep,step,strip}from'./history.js';
 import{goHome}from'./camera.js';
@@ -14,7 +14,7 @@ const opt=(v,label,icon)=>`<button role="radio" data-v="${v}" aria-label="${labe
 $('mode').innerHTML=Object.keys(ICON).map(k=>opt(k,NAME[k],ICON[k])).join('');
 $('turn').innerHTML=COPIES.map(n=>opt(n,n+' copies',spokes(n))).join('');
 $('pen').innerHTML=Object.keys(PENS).map(k=>opt(k,NAME[k],PENS[k])).join('');
-$('mix').innerHTML=Object.keys(MIX).map(k=>opt(k,NAME[k],MIX[k]())).join('');
+$('mix').innerHTML=Object.keys(MIX).map(k=>opt(k,NAME[k],MIX[k])).join('');
 $('by').innerHTML=Object.keys(BY).map(k=>opt(k,NAME[k],BY[k])).join('');
 
 /* make the whole interface show the current look */
@@ -27,7 +27,7 @@ export function sync(){
  $('b-pal').innerHTML=trio(three(stops(S,t),S.rain));$('b-rep').innerHTML=ICON[S.mode];$('b-pen').innerHTML=PENS[S.pen];
  $('ground').innerHTML=I(L?'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/>':'<circle cx="12" cy="12" r="4.300"/>'+ring(8,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 4.200V2"/>`));$('ground').hidden=!THEMES[S.theme].l;
  tools();layGrid();place();quiet();ask()}
-export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);for(const i of['gif','svg','mp4','dance'])$(i).disabled=!!all}
+export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move===!still.matches&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);for(const i of['gif','svg','mp4','dance'])$(i).disabled=!!all}
 
 /* u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side */
 const MENUS=['hist','pal','rep','pen','out'];
@@ -38,7 +38,7 @@ export function dockSide(){const w=innerWidth,h=innerHeight,put=(k,on)=>document
  /* Safari on an iPhone leaves room for its bars. Make the canvas as tall as the whole screen, still centered on the page.
     Installed on the home screen there are no bars, so this comes out as 0 */
  A.bleed=IPHONE&&!A.side&&w<560?Math.max(0,Math.round((screen.height-h)/2)):0;art.style.top=-A.bleed+'px';art.style.height=A.bleed?h+2*A.bleed+'px':''}
-export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden',!open);if(!open)return;const t=$('t-'+open),b=$('b-'+open).getBoundingClientRect(),long=side?innerHeight:innerWidth,tu=side?t.offsetHeight:t.offsetWidth,tv=side?t.offsetWidth:t.offsetHeight,
+export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden',!open);if(!open)return;const t=$('t-'+open);t.style.left=t.style.top=t.style.bottom='';const b=$('b-'+open).getBoundingClientRect(),long=side?innerHeight:innerWidth,tu=side?t.offsetHeight:t.offsetWidth,tv=side?t.offsetWidth:t.offsetHeight,
   bu=side?b.top+b.height/2:b.left+b.width/2,bv=side?b.left+b.width/2:innerHeight-b.top-b.height/2,h=Math.min(b.width/2+6,bu-1,long-bu-1),r=24,f=11,m=8;
  let x=clamp(bu-tu/2,m,Math.max(m,long-m-tu));
  /* the outline needs room to curve on both sides of the button, or the button right at its end */
@@ -49,7 +49,8 @@ export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden
  o.firstElementChild.setAttribute('d','M'+p(x+r,hi)+to(X-r,hi)+arc(r,X,hi-r)+(R?to(X,bv):to(X,lo+r)+arc(r,X-r,lo)+to(c+f,lo)+arc(f,c,lo-f,0)+to(c,bv))+arc(h,L?x:a,bv)+(L?to(x,hi-r):to(a,lo-f)+arc(f,a-f,lo,0)+to(x+r,lo)+arc(r,x,lo+r)+to(x,hi-r))+arc(r,x+r,hi)+'Z')}
 /* open a menu, or close it if it is the open one */
 export function show(k){const was=A.open;if(was&&$('t-'+was).contains(document.activeElement))$('b-'+was).focus({preventScroll:true});A.open=A.open===k?null:k;for(const i of MENUS){$('t-'+i).hidden=A.open!==i;$('b-'+i).setAttribute('aria-expanded',A.open===i)}if(A.open==='hist'){note(1);strip()}tools();place();quiet();ask()}
-for(const i of MENUS)$('b-'+i).addEventListener('click',()=>show(i));
+/* the menus come before the buttons on the page, so a menu opened by keyboard takes the focus. A click from a key has no detail */
+for(const i of MENUS)$('b-'+i).addEventListener('click',e=>{show(i);if(A.open&&e.isTrusted&&!e.detail){const t=$('t-'+i);(t.querySelector('[aria-checked=true]')||t.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})}});
 for(const i of['spin','dice','many'])$(i).addEventListener('click',()=>{if(A.open)show(A.open)});
 
 export const look=o=>{if(o.mode&&o.mode!==A.S.mode)goHome();Object.assign(A.S,o);sync();if(!A.lift)settle();note(1)}; /* change how it looks, in place */
@@ -66,5 +67,5 @@ $('spin').addEventListener('click',()=>{const{H}=A;H.move=!H.move;A.rest=H.move?
 $('many').addEventListener('click',()=>A.all&&!A.all.to?flyInto(A.S.mode):lookAll());
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(A.open)return show(A.open);flyInto(b.dataset.v)}); /* with a menu open, a tap only closes it */
 $('undo').addEventListener('click',()=>step(-1));$('redo').addEventListener('click',()=>step(1));
-$('reset').addEventListener('click',()=>{A.H.move=true;again(JSON.parse(lookOf(base)));keep()});
+$('reset').addEventListener('click',()=>{A.H.move=!still.matches;again(JSON.parse(lookOf(base)));keep()});
 $('dice').addEventListener('click',()=>{const o=shuffle(A.S);if(!A.S.strokes.length)o.strokes=starter(STARTS);A.lift=0;again(o)});

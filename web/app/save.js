@@ -45,8 +45,11 @@ function still(long){const c=document.createElement('canvas'),x=c.getContext('2d
  if(A.all){const w=art.clientWidth,h=art.clientHeight,d=long/Math.max(w,h),px=boxes(w,h,true)[0].w*d/w,pics=ORDER.map(m=>{const q=document.createElement('canvas');tile(q,m,w,h,px);return q});c.width=Math.round(w*d);c.height=Math.round(h*d);sheet(x,w,h,d,0,0,i=>pics[i],true)}
  else whole((r,w,h)=>{const d=long/Math.max(w,h);c.width=Math.round(w*d);c.height=Math.round(h*d);paint(x,r,w,h,d,{c:null})});
  return c}
-$('svg').addEventListener('click',e=>{const b=e.currentTarget;if(need(b))store(b,'thallo.svg',new Blob([whole(toSVG)],{type:'image/svg+xml'}))});
-$('jpg').addEventListener('click',e=>{const b=e.currentTarget;if(need(b))still(SAVING.photo[size]).toBlob(x=>x?store(b,'thallo.jpg',x):say(b,0,'That was too large'),'image/jpeg',.94)});
+/* one at a time, or a double tap opens a second share sheet behind the first */
+let quick=false;
+async function once(b,name,make){if(quick||!need(b))return;quick=true;try{const x=await make();if(x)await store(b,name,x);else say(b,0,'That was too large')}finally{quick=false}}
+$('svg').addEventListener('click',e=>once(e.currentTarget,'thallo.svg',()=>new Blob([whole(toSVG)],{type:'image/svg+xml'})));
+$('jpg').addEventListener('click',e=>once(e.currentTarget,'thallo.jpg',()=>new Promise(r=>still(SAVING.photo[size]).toBlob(r,'image/jpeg',.94))));
 $('pix').addEventListener('click',e=>job(e.currentTarget,'Making the picture','The picture could not be made',async()=>{
  const{GIFEncoder,quantize,applyPalette}=await import('../vendor/gifenc.js'),c=still(SAVING.stillGif[size]),pix=c.getContext('2d').getImageData(0,0,c.width,c.height).data,pal=withGround(quantize(pix,256,{format:'rgb565'}),A.S),gif=GIFEncoder();
  gif.writeFrame(applyPalette(pix,pal,'rgb565'),c.width,c.height,{palette:pal});gif.finish();return['thallo-still.gif',new Blob([gif.bytes()],{type:'image/gif'})]}));
@@ -90,10 +93,11 @@ const claims=how=>typeof VideoEncoder==='undefined'?false:VideoEncoder.isConfigS
 Promise.all(CODECS.map(k=>claims(setting(k,884,1920)))).then(yes=>{$('mp4').hidden=!yes.some(Boolean)}); /* a browser that cannot make video does not offer it */
 /* encodes every frame, or gives up if the encoder says nothing for 3 seconds */
 async function encode(how,c,draw,total,b){
- const frames=[];let setup,color,broken,heard=performance.now(),last=-1;
+ const frames=[];let setup,color,broken,heard=performance.now(),seen=heard,last=-1;
  const enc=new VideoEncoder({error:x=>{broken=x},output:(chunk,meta)=>{heard=performance.now();const data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);if(chunk.timestamp<last)broken=new Error('frames out of order');last=chunk.timestamp;frames.push({data,key:chunk.type==='key'});
   const info=meta?.decoderConfig;if(info?.description){const v=info.description;setup=ArrayBuffer.isView(v)?new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength)):new Uint8Array(v.slice(0));color=info.colorSpace}}});
- const check=()=>{if(broken)throw broken;if(performance.now()-heard>3000)throw new Error('the encoder stopped')};
+ /* time spent in another app does not count as silence */
+ const check=()=>{const now=performance.now();if(now-seen>1000)heard=now;seen=now;if(broken)throw broken;if(now-heard>3000)throw new Error('the encoder stopped')};
  try{enc.configure(how);
   for(let i=0;i<total;i++){draw(i);const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/RATE),duration:Math.round(1e6/RATE)});enc.encode(f,{keyFrame:i%120===0});f.close();
    do{await progress(b,(i+1)/total);check()}while(enc.encodeQueueSize>12)}

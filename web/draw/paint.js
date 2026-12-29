@@ -4,7 +4,7 @@ import{scene}from'../engine/scene.js';
 
 const shared={c:null};
 export function paint(ctx,run,w,h,px,layer=shared){
- const S=run.S,sc=scene(run,w,h),t=tokens(S);ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=t[0];ctx.fillRect(0,0,w*px,h*px);if(!sc)return null;
+ const S=run.S,sc=scene(run,w,h),t=tokens(S);ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=t[0];ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);if(!sc)return null;
  let g=ctx;if(sc.far){const c=layer.c||(layer.c=document.createElement('canvas'));if(c.width!==ctx.canvas.width||c.height!==ctx.canvas.height){c.width=ctx.canvas.width;c.height=ctx.canvas.height}g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height)}
  g.lineJoin=g.lineCap='round';const{zoom=1,x:mx=0,y:my=0}=run,W=w*px/2,H=h*px/2,X=W+mx*px,Y=H+my*px;px*=zoom;
  const cut=()=>{if(sc.far)g.globalCompositeOperation='destination-out';else g.strokeStyle=t[0]},back=()=>{if(sc.far)g.globalCompositeOperation='source-over'};

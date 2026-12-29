@@ -1,5 +1,5 @@
 {
- "about": "Values both apps share. The web app imports this file and the iPhone app will bundle it, so change them here only. Theme colors run: ground, surface, border, pill, accent, text, strong text. Times are in milliseconds.",
+ "about": "Values the whole app shares. Change them here only. Theme colors run: ground, surface, border, pill, accent, text, strong text. Times are in milliseconds.",
  "styles": ["bloom", "kaleido", "shrink", "edges", "disk", "sunflower", "whirl", "dragon", "branches"],
  "copies": [3, 4, 5, 6, 8, 12],
  "names": {

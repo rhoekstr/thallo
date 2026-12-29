@@ -129,7 +129,7 @@ Size and twist are remembered separately for each style.
 Apart from the title, nothing on the main screen uses words. Names appear only as labels:
 - **Mouse or trackpad:** rest on a button for 0.45 s.
 - **Touch:** hold for 0.42 s. A hold shows the name and does **not** press the button. The label stays 0.9 s after the finger lifts.
-- **Keyboard and screen readers:** every control has a proper name. Focus shows the label.
+- **Keyboard and screen readers:** every control has a proper name. Focus shows the label. A menu opened by keyboard takes the focus, and Escape gives it back to its button.
 
 ## 6. See every style
 

@@ -39,6 +39,6 @@ export function lookAll(){
  document.body.classList.add('all');A.prev=performance.now();sync()}
 /* fly into one style */
 export function flyInto(mode){
- if(A.all){if(mode!==A.S.mode)A.cam=HOME;A.all.at=ORDER.indexOf(mode);A.all.to=1;A.S={...A.S,mode};sync();note(1)}
+ if(A.all){if($('grid').contains(document.activeElement))$('many').focus({preventScroll:true});if(mode!==A.S.mode)A.cam=HOME;A.all.at=ORDER.indexOf(mode);A.all.to=1;A.S={...A.S,mode};sync();note(1)}
  sync()}
 export function layGrid(){if(!A.all)return;const B=boxes(art.clientWidth,art.clientHeight),box=$('grid');if(!box.children.length)box.innerHTML=ORDER.map(m=>`<button data-v="${m}" aria-label="${NAME[m]}"></button>`).join('');B.forEach((b,i)=>{const q=box.children[i];Object.assign(q.style,{left:b.x+'px',top:b.y-A.bleed+'px',width:b.w+'px',height:b.h+'px'});q.setAttribute('aria-current',b.m===A.S.mode)});box.style.visibility=A.all.to||A.all.e?'hidden':''}

@@ -9,7 +9,7 @@ body{background:rgb(var(--g));color:var(--ink);font:16px/1.4 system-ui,sans-seri
 .quiet #ui{opacity:.3}.pen #ui{opacity:.12}.pen #ui *{pointer-events:none}
 #mode{max-width:256px}
 #duo{flex-wrap:nowrap!important;gap:3px!important}#duo button{width:40px;height:40px;padding:7px}
-#dock,.tray{pointer-events:auto;position:absolute;display:flex;gap:6px}
+#dock,.tray{pointer-events:auto;position:absolute;display:flex}
 /* the buttons run along the bottom of a tall screen. Eight always fit: up to 44 px each on a phone, and closer together before they get smaller */
 #dock{--side:50px;--gap:6px;gap:var(--gap);bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
 #dock button{width:var(--side);height:var(--side);padding:calc(var(--side)*.18)}
@@ -37,7 +37,7 @@ svg{width:100%;height:100%;display:block;overflow:visible;fill:none;stroke:curre
 #strip button{flex:none;width:68px;height:68px;padding:0;border-radius:16px;overflow:hidden;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent)}#strip button[aria-checked=true]{border-color:var(--ink)}#strip canvas{width:100%;height:100%;display:block}
 @media(min-width:700px){#strip{max-width:440px}}
 #spin svg{animation:turn 7s linear infinite paused}#spin[aria-pressed=true] svg{animation-play-state:running}@keyframes turn{to{transform:rotate(1turn)}}
-.tray[hidden],[hidden]{display:none!important}
+[hidden]{display:none!important}
 .tray>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .tray button{width:46px;height:46px;padding:8px;background:transparent;border-color:transparent}
 @media(hover:hover){.tray button:hover{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}}

@@ -1,4 +1,4 @@
-/* Every scene in fixtures/scenes.json, within the tolerance in docs/ENGINE.md. Run: node --test tests/ */
+/* Every scene in fixtures/scenes.json, within the tolerance in docs/ENGINE.md. Run: node --test tests/*.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

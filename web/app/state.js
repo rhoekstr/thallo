@@ -30,5 +30,6 @@ export const A={
 
 const KEY='thallo:v3';
 const ok=h=>h&&Array.isArray(h.line)&&h.line[h.i]&&h.line.every(e=>h.shapes?.[e.id]&&THEMES[JSON.parse(e.l).theme]);
-export function save(){try{localStorage.setItem(KEY,JSON.stringify(A.H))}catch{}}
+/* when storage is full, keep only the steps nearest this one, half as many each try */
+export function save(){const{H}=A;for(let r=H.line.length;;r>>=1){const a=Math.max(0,H.i-r),line=H.line.slice(a,H.i+r+1),shapes=Object.fromEntries(line.map(e=>[e.id,H.shapes[e.id]]));try{return localStorage.setItem(KEY,JSON.stringify({...H,shapes,line,i:H.i-a}))}catch{if(!r)return}}}
 export function load(){try{const h=JSON.parse(localStorage.getItem(KEY));return ok(h)?h:null}catch{return null}}

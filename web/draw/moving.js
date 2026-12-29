@@ -6,7 +6,7 @@ import{tokens,rgb}from'../engine/color.js';
 import{rdp}from'../engine/sketch.js';
 import{scene}from'../engine/scene.js';
 import{TIMING}from'../engine/design.js';
-import{period,loopLength,turnBy,pos,SEEDS,FLY}from'../engine/motion.js';
+import{period,loopLength,turnBy,shrinkBy,SEEDS,FLY}from'../engine/motion.js';
 import{edgePath,outline,pageOf}from'./svg.js';
 
 /* moments noted down in a stretch. Between them everything moves in straight lines */
@@ -74,7 +74,7 @@ export function toMovingSVG(S,w,h,cam={}){
  const own=S.by==='copy'&&!far,arms=S.by==='both',step=angle(TAU/(S.mode==='edges'?first.edges?.n:S.n));
  const inked=(tr,art)=>{const o=ink(tr);return`<g stroke-width="${thick(tr[0].lw)}"${o.now}>${o.then}${art}</g>`};
  function shrink(){
-  const list=times().map(z=>at(z,all).put),n=S.n,k=first.k,last=Math.max(...list[0].map(c=>c.m)),find=(m,i)=>track(list,list[0].findIndex(c=>c.m===m&&(i===undefined||c.i===i))),lean=angle(turnBy(S)),q=.2+.42*pos(S);
+  const list=times().map(z=>at(z,all).put),n=S.n,k=first.k,last=Math.max(...list[0].map(c=>c.m)),find=(m,i)=>track(list,list[0].findIndex(c=>c.m===m&&(i===undefined||c.i===i))),lean=angle(turnBy(S)),q=shrinkBy(S);
   const each=f=>Array.from({length:n},(_,i)=>f(i)),around=i=>`rotate(${fine(i*360/n)})`,copy=i=>`<use href="#s" transform="${around(i)}"/>`;
   const link=(i,out)=>`<g transform="${around(i)}translate(${fine(Math.cos(k.tip)*k.R)} ${fine(Math.sin(k.tip)*k.R)})"><g>${move('rotate',[lean,fine(lean+step)],beat)}<use href="#r${out}" transform="scale(${fine(q)})"/></g></g>`;
   /* r0 is one rosette, r1 a rosette of those, and so on */
