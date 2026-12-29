@@ -1,10 +1,10 @@
-# What breaks in Safari (milestone W1)
+# What broke in Safari
 
 Checked December 24, 2026 in Mobile Safari on a simulated iPhone 17, iOS 26.5. Both the prototype and the web app were run. **Not yet checked on a real iPhone or in Safari on a Mac.**
 
 MP4 and animated SVG came later. They were made in Safari's engine on a Mac and on the simulated iPhone, and both work. The camera, the title and the move of the buttons to the short side came after that, and were tested only in Chrome.
 
-## Fixed in W3
+## Fixed
 
 | # | What happened | Why | Fix |
 | --- | --- | --- | --- |

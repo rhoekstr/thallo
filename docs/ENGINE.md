@@ -1,6 +1,6 @@
 # How the engine works
 
-The engine is written twice: in JavaScript in `web/engine/`, and in Swift in `ios/ThalloEngine/`. Names in `code` are the JavaScript ones. Most come from `prototype/index.html`, and what is newer than the prototype says so. The engine is pure math: the same drawing, options, screen size and time always give the same scene.
+The engine is in `web/engine/`. It is pure math, with no screen or browser calls: the same drawing, options, screen size and time always give the same scene. Names in `code` are the ones it uses. Most come from `prototype/index.html`, and what is newer than the prototype says so.
 
 ## Units and state
 
@@ -26,7 +26,7 @@ If any stroke is closed, closed strokes fill and open ones are drawn as veins. I
 
 ## Scenes
 
-`scene(w, h)` returns one of three shapes. Drawing code should need nothing else. In JavaScript, an animated SVG also passes `every`, which keeps copies that are out of sight so each one can be followed through its motion.
+`scene(w, h)` returns one of three shapes. Drawing code should need nothing else. An animated SVG also passes `every`, which keeps copies that are out of sight so each one can be followed through its motion.
 
 | Kind | Styles | Contents |
 | --- | --- | --- |
@@ -72,16 +72,6 @@ To keep colors looping, copies in turning styles take the color of the **place**
 
 **Color by distance** draws the art as a mask over one radial gradient.
 
-## The Swift engine
-
-`ios/ThalloEngine/` is the same math as a Swift package with longer names. `P` is `growth`, `z` is `motion`, `scene` is `Engine.scene`, and `mode`, `n`, `size`, `tw`, `rain` and `by` are `style`, `copies`, `sizes`, `twists`, `rainbow` and `colorBy`. A `Look` saves under the web app's short names. `Sketch` is made once for each finished drawing. All bent points sit in one list, so a frame does not make thousands of small ones.
-
-It has two settings of its own:
-- `bendsLines: false` leaves out the finished points of disk and whirl, so the graphics chip can bend the lines instead.
-- `detail` lowers the most copies that shrink, branches and edge of edges may draw. It is 1 everywhere but on the watch, where it is 0.5.
-
-Run its tests with `swift test --package-path ios/ThalloEngine`. They read `fixtures/` and `web/shared/` directly. Any change to the math goes into both engines.
-
 ## A close look
 
 `zoom` tells the engine how close the camera will be. The engine does not move the camera: nothing changes place, and at 1 the output is the same as without it. Drawing code does the moving.
@@ -90,7 +80,7 @@ Run its tests with `swift test --package-path ios/ThalloEngine`. They read `fixt
 - The thinnest a line can be is divided by `zoom`.
 - In disk and whirl, copies more than 70 pixels across use lines with four times the points, so curves stay smooth.
 
-## Checking a port
+## Checking a change
 
 `fixtures/scenes.json` holds 60 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. Since then, the opacity of the largest round in moving blooms was changed on purpose. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`. The last six have a `zoom` and only the last two moments: bloom, disk and whirl, the three styles that show more up close.
 
