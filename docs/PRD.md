@@ -31,7 +31,7 @@ The name is Greek: Thallo was the goddess of spring buds, and her name comes fro
 | Empty | Clear screen, a small dot at the center, and a ghost finger tracing a petal | Loops every 3.6 s until the first line |
 | Draw | Lines appear under the finger. Any number of lines | Buttons fade to 12% and ignore touches |
 | Pause | A ring around the center dot fills up. Another line resets it. A finger held down pauses it | 2 s after the last line |
-| Grow | The drawing repeats one round at a time, starting exactly where it was drawn | 9.5 s divided by the number of rounds, held between 0.48 and 1.15 s a round. The first round runs 2.2 times slower. Replays run 1.7 times faster |
+| Grow | The drawing repeats one round at a time, starting exactly where it was drawn | 9.5 s divided by the number of rounds, held between 0.48 and 1.15 s a round. The first round runs 2.2 times slower. Changing the style or copies, shuffle and reset regrow it 1.7 times faster. A tap regrows it at normal speed |
 | Rest | The finished piece holds still | 1.5 s |
 | Move | The piece moves until motion is turned off | 0.45 rounds a second, easing in and out |
 
@@ -112,6 +112,7 @@ The app checks this again whenever the size changes. All eight buttons fit in on
 | Control or Command and scroll | The camera, for a mouse with a wheel |
 | Plus, minus and 0 | Closer, back, and the whole piece |
 | Drag the ring | Distance is size, angle is twist. The ring shows only while the repeat menu is open, and always sits clear of the menu |
+| Arrow keys, while the repeat menu is open | Up and down for size, left and right for twist |
 | Command or Control Z, with Shift to redo | Undo or redo |
 | Escape | Close the menu, or leave the all-styles view |
 
@@ -169,9 +170,9 @@ Exact values are in `web/shared/design.json`: `themes`, `rainbow`, `spectrum`.
 | SVG | The current frame | Small and clean: reuse one path where copies allow, join straight runs, drop doubled lines |
 | Video (MP4) | Whole cycles of the motion until at least 8 seconds are full, **not** the growth | H.264, 60 frames a second |
 | Animated GIF | One full cycle of the motion | 60 ms a frame, 24 to 200 frames |
-| Animated SVG | One full cycle of the motion | No scripts. Most styles are 5 to 500 KB. The infinite disk is 2 to 6 MB, because every copy bends differently at every moment |
+| Animated SVG | One full cycle of the motion | No scripts. Most styles are 5 to 500 KB. The infinite disk is about 2 to 6 MB from a phone and 4 to 12 MB from a computer, because every copy bends differently at every moment |
 
-**All six come in three sizes.** Medium is the default and the choice is remembered. An SVG has no size, since it stays sharp at any. Long side in pixels, from `web/shared/design.json`:
+**The other four come in three sizes.** Medium is the default and the choice is remembered. The two SVGs have no size, since they stay sharp at any. Long side in pixels, from `web/shared/design.json`:
 
 | | Small | Medium | Large |
 | --- | --- | --- | --- |
@@ -209,7 +210,7 @@ On a touch screen, offer the file through the system share sheet when `navigator
 - [x] Works fully in airplane mode. *Tested with the server off. An app installed on the home screen must be opened once with a connection first, because iOS gives it separate storage.*
 - [x] With Reduce Motion on: no growth animation, motion starts off, zooms are instant.
 - [ ] Every control works with a keyboard and with VoiceOver. *Keyboard works and every control has a name. VoiceOver itself is not tested yet.*
-- [x] Touch targets are at least 44 pixels where the screen allows, which it does at all four touch sizes below. The prototype drops to 38 in some side menus.
+- [x] Touch targets are at least 44 pixels, except the eight main buttons on screens under 360 pixels wide. At 320 they are 39. The prototype drops to 38 in some side menus.
 
 **Screens to check:** 320 × 568, 390 × 844 upright and on its side, 820 × 1180, 1280 × 800.
 

@@ -8,7 +8,7 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
 3. `prototype/index.html`: where it started. It is the reference for look, timing and behavior, except for what the PRD lists as changed since.
 
 ## Folders
-- `prototype/`: the first version, in two files. **Never edit it.** Copy from it.
+- `prototype/`: the first version, in two files. **Never edit it.**
 - `fixtures/scenes.json`: what the engine should output, for tests.
 - `reference/`: pictures of the prototype's screens. The buttons have moved since.
 - `docs/SAFARI.md`: what broke in Safari and how it was fixed.
@@ -20,7 +20,7 @@ A free drawing toy from Awry Labs. A sketch grows into full-screen fractal art, 
   - `sw.js`: offline use. It lists every file in `web/`.
 - `tools/stamp.mjs`: updates that list. Run `node tools/stamp.mjs` after any change in `web/`, or people keep the old version. A test fails if you forget.
 - `tests/`: Run `node --test tests/*.mjs` after any change in `web/`.
-- `.github/workflows/publish.yml`: runs the tests, then publishes `web/` to GitHub Pages. **A push to `main` that touches `web/` goes live.**
+- `.github/workflows/publish.yml`: runs the tests, then publishes `web/` to GitHub Pages. **A push to `main` that touches `web/`, `tests/`, `fixtures/`, `tools/` or this file goes live.**
 
 Run the prototype with `python3 -m http.server 8000 --directory prototype`, then open http://localhost:8000. Opening the file directly breaks GIF saving. Run the web app the same way with `--directory web`. Offline use is off at `localhost` so edits show up; open http://127.0.0.1:8000 to test it.
 

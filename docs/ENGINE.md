@@ -26,7 +26,7 @@ If any stroke is closed, closed strokes fill and open ones are drawn as veins. I
 
 ## Scenes
 
-`scene(w, h)` returns one of three shapes. Drawing code should need nothing else. An animated SVG also passes `every`, which keeps copies that are out of sight so each one can be followed through its motion.
+`scene({S, P, z, …}, w, h)` returns one of three shapes, where `S` is the look and its strokes. Drawing code should need nothing else. Animated SVGs, and still SVGs of shrink and branches, also pass `every`, which keeps copies that are out of sight.
 
 | Kind | Styles | Contents |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ A copy's transform is translate, then rotate, then scale, then mirror x when `f`
 | kaleido | A ÷ 0.35 | It has turned by one copy |
 | shrink, branches, edges | A ÷ 0.25 | It has turned by one copy |
 
-To keep colors looping, copies in turning styles take the color of the **place** they pass through, not a color of their own (`through`). Bloom colored by round is the exception: rounds keep their colors, so its loop runs 7 rounds for a rainbow, 6 for a theme and 2 for two colors.
+To keep colors looping, copies in turning styles take the color of the **place** they pass through, not a color of their own (`through`). Bloom colored by round is the exception: rounds keep their colors, so its loop runs 7 rounds for a rainbow, 6 for a theme and 2 for two colors. Color by distance also runs longer: it repeats a short loop until it lasts about 4.
 
 **Color by copy and round** (`both`) is newer than the prototype. The hue goes once around the copies (twice for 12) and steps back by one color each round. Like `through`, it colors the place and not the copy, so no loop gets longer. In the bloom, round q also adds its own turn, q × twist, which makes the hue follow the angle on screen. With two colors, copies and rounds alternate like a checkerboard. The dragon has no rounds to step through, so it runs three rainbows along its body.
 
@@ -78,11 +78,11 @@ To keep colors looping, copies in turning styles take the color of the **place**
 
 - Bloom adds smaller rounds in the middle, whirl adds rounds toward its two points, and disk keeps copies that would have been too small to see. The extra rounds arrive with the last one, so the number of rounds stays the same.
 - The thinnest a line can be is divided by `zoom`.
-- In disk and whirl, copies more than 70 pixels across use lines with four times the points, so curves stay smooth.
+- In disk and whirl, up close, copies with a radius over 70 pixels use lines with four times the points, so curves stay smooth.
 
 ## Checking a change
 
-`fixtures/scenes.json` holds 60 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. Since then, the opacity of the largest round in moving blooms was changed on purpose. The last 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`. The last six have a `zoom` and only the last two moments: bloom, disk and whirl, the three styles that show more up close.
+`fixtures/scenes.json` holds 60 scenes. The first 36 came from the prototype: nine styles, two screen sizes, and two sets of options. Since then, the opacity of the largest round in moving blooms was changed on purpose. The next 18 cover color by copy and round, which the prototype lacks, so they came from `web/engine/`: nine styles, with all the colors and with two. Each has four moments: `drawn`, `growing`, `grown` and `moving`. The last six have a `zoom` and only the last two moments: bloom, disk and whirl, the three styles that show more up close.
 
 - `strokes` is the input drawing. `sketch` holds the measurements it should give.
 - Shared options are at the top of the file: `defaults` for size and twist, Slate, dark ground, true rainbow, medium line. Each scene adds its own style, copies, `colorBy` and `mix`.
@@ -92,8 +92,8 @@ To keep colors looping, copies in turning styles take the color of the **place**
 - `sample` lists evenly spaced items, with `i` as the position in the scene's list.
 - Copies in the fixtures give `lineWidth` in pixels.
 
-**Tolerance:** 0.01 pixels or 0.01% of the value, whichever is larger, for positions, scales and widths. 0.0002 for angles. For sums, 0.01 times the count. Colors may differ by 1 in any channel.
+**Tolerance:** 0.01 pixels or 0.01% of the value, whichever is larger, for positions, scales and widths. 0.0002 radians for angles. For sums, 0.01 times the count. Colors may differ by 1 in any channel.
 
-Rotation can differ by a full turn and still be right, so compare angles modulo 360°.
+Rotation can differ by a full turn and still be right, so ignore whole turns when comparing angles.
 
 Counts can shift by one or two if a copy sits exactly on the edge of the screen. If only a count fails, check that before changing the math.
