@@ -5,3 +5,8 @@
 .vscode/
 .idea/
 .claude/
+
+# Notes for AI assistants, kept on our own machines
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md

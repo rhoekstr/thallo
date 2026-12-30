@@ -36,9 +36,10 @@ After changing anything in `web/`, run `node tools/stamp.mjs`. It updates the li
 | `web/shared/` | Colors, timing, names and starter shapes, as plain data |
 | `tests/`, `fixtures/` | The tests, and the numbers the engine must match |
 | `prototype/`, `reference/` | The first version, kept as it was, and pictures of it |
-| `CLAUDE.md` | Working notes for the AI assistant used on this project |
 
 [docs/ENGINE.md](docs/ENGINE.md) explains the math. [docs/PRD.md](docs/PRD.md) says what the app does and why. [docs/SAFARI.md](docs/SAFARI.md) lists what broke in Safari and how it was fixed.
+
+Want to change something? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Every push to `main` that changes the app or its tests runs them, then publishes `web/` to GitHub Pages.
 
