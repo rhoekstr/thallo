@@ -11,7 +11,7 @@ import{PEN}from'./design.js';
 import{bloom,kaleido,shrink,sunflower,branches,dragon,disk,whirl,edges}from'./styles.js';
 
 export function scene({S,live=null,P,z=0,bolder=1,zoom=1,every},w,h){
- const k=sketch(S.strokes,live);if(!k)return null;const run={S,P,z,zoom,N:0,every};const t=tokens(S),list=stops(S,t),far=S.by==='distance',cor=Math.hypot(w,h)/2,U=Math.min(w,h)/2,W=PEN[S.pen]*bolder,fill=S.pen==='fill';
+ const k=sketch(S.strokes,live);if(!k)return null;const run={S,P,z,zoom,N:0,every};const t=tokens(S),list=stops(S,t),far=S.by==='distance',cor=Math.hypot(w,h)/2,U=Math.min(w,h)/2,filled=S.pen==='fill',full=PEN[S.pen]*bolder;
  const step=v=>S.mix==='two'?list[((Math.round(v)%2)+2)%2]:ramp(list,v/list.length);
  const nth=(j,n)=>S.mix==='two'?step(j):ramp(list,j/n*Math.max(1,Math.round(n/list.length)));
  const through=(i,n,fr,at)=>{const v=(((i+fr)%n)+n)%n,lo=Math.floor(v)%n,f=v-Math.floor(v);return f?ramp([at(lo),at((lo+1)%n)],f/2):at(lo)};
@@ -24,7 +24,9 @@ export function scene({S,live=null,P,z=0,bolder=1,zoom=1,every},w,h){
  const grad=Array.from({length:49},(_,i)=>[i/48,ramp(list,i/48*(S.rain?1.15:1.5)-(z?z/(period(S)*Math.max(1,Math.round(4/period(S)))):0))]);
  if(S.mode==='edges'){const e=edges(k,w,h,U,run);if(e){
   const sideC=j=>S.mix==='two'?step(j):ramp(list,j/e.n),col=s=>far?'#ffffff':both?spiral(s[4],e.n,e.spin?.fr||0,s[5]):S.by==='copy'?through(s[4],e.n,e.spin?.fr||0,sideC):step(s[5]);
-  return{S,z,N:run.N,t,far,cor,grad,k,U,edges:e,col,fill:fill&&!e.young,lw:lerp(W,W*.55,ease(P-1))}}}
+  return{S,z,N:run.N,t,far,cor,grad,k,U,edges:e,col,fill:filled&&!e.young,lw:lerp(full,full*.55,ease(P-1))}}}
+ /* a drawing with nothing to fill is drawn as a thin line instead */
+ const fill=filled&&!k.thin,W=filled&&k.thin?PEN.thin*bolder:full;
  const flow=v=>ramp(list,v/list.length),curved={disk,whirl}[S.mode];
  if(curved){const curves=curved(k,w,h,U,run);for(const c of curves){c.c=far?'#ffffff':both?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):cycles(S.n))-c.v/list.length):spiral(c.i,c.n,0,c.v)):S.by==='copy'?(c.turn!==undefined?ramp(list,c.turn*(S.mix==='two'?Math.max(1,S.n>>1):1)):nth(c.i,c.n)):flow(c.v);c.lw=clamp(W*(c.s/U)**.75,.5/zoom,fill?6:W*1.7)*(fill?.6:1)}return{S,z,N:run.N,t,far,cor,grad,k,curves,fill}}
  const put={bloom,kaleido,shrink,sunflower,branches,dragon}[S.mode]||bloom,all=put(k,w,h,U,run).filter(c=>every||Math.abs(c.x)<w/2+k.R*c.s&&Math.abs(c.y)<h/2+k.R*c.s);

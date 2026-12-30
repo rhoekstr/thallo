@@ -5,7 +5,7 @@ import{pos}from'../engine/motion.js';
 import{scene}from'../engine/scene.js';
 import{HINT,TIMING}from'../engine/design.js';
 import{paint}from'../draw/paint.js';
-import{A,art,ctx,still}from'./state.js';
+import{A,$,art,ctx,still}from'./state.js';
 import{note,joinSteps}from'./history.js';
 import{goHome,glide}from'./camera.js';
 import{overview}from'./overview.js';
@@ -17,6 +17,7 @@ export const finished=(over,w,h)=>{const r=run({...over,P:1e6}),sc=scene(r,w,h);
 export const measure=()=>{const sc=scene(run(),art.clientWidth,art.clientHeight);if(sc)A.N=sc.N};
 
 export const knobAt=(w,h)=>{const U=Math.min(w,h)/2,r=U*(.22+.6*pos(A.S))*A.dialK,a=-Math.PI/2+A.S.tw[A.S.mode]*TAU;return[Math.cos(a)*r+A.dialX,Math.sin(a)*r+A.dialY]};
+const knob=$('knob'); /* lies over the ring's handle, so a keyboard and a screen reader can reach it. Fingers go through it to the canvas */
 function marks(w,h,d,now){
  const{S,live,lift,dialX,dialY}=A,t=tokens(S),U=Math.min(w,h)/2,ink=t[6]===t[4]?t[5]:t[6];ctx.setTransform(d,0,0,d,w*d/2,h*d/2);ctx.lineCap='round';ctx.strokeStyle=ctx.fillStyle=ink;
  const dot=(x,y,r,a)=>{ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()};
@@ -26,6 +27,7 @@ function marks(w,h,d,now){
   const p=HINT[m];dot(p[0]*U,p[1]*U,15,a*.6)}
  else if(live||lift){dot(0,0,3.5,.5);if(lift&&!live){ctx.globalAlpha=.6;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,11,-Math.PI/2,-Math.PI/2+TAU*clamp((now-lift)/TIMING.pause,0,1));ctx.stroke()}}
  if(A.open==='rep'&&S.strokes.length){const[x,y]=knobAt(w,h),R=Math.hypot(x-dialX,y-dialY),a=Math.atan2(y-dialY,x-dialX);ctx.globalAlpha=.55;ctx.lineWidth=1.5;ctx.setLineDash([2,6]);ctx.beginPath();ctx.moveTo(dialX,dialY);ctx.lineTo(x,y);if(S.mode!=='edges')ctx.arc(dialX,dialY,R,a,a+TAU);ctx.stroke();ctx.setLineDash([]);
+  knob.style.transform=`translate(${w/2+x}px,${h/2+y-A.bleed}px)`;const size=Math.round(pos(S)*100);knob.setAttribute('aria-valuenow',size);knob.setAttribute('aria-valuetext',`Size ${size}%`+(S.mode==='edges'?'':`, twist ${Math.round(S.tw[S.mode]*360)}°`));
   ctx.fillStyle=t[0];dot(x,y,17,.75);ctx.globalAlpha=1;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,17,0,TAU);ctx.stroke();ctx.fillStyle=ink;dot(x,y,5,1)}
  ctx.globalAlpha=1}
 

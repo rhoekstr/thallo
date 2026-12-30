@@ -17,17 +17,25 @@ $('pen').innerHTML=Object.keys(PENS).map(k=>opt(k,NAME[k],PENS[k])).join('');
 $('mix').innerHTML=Object.keys(MIX).map(k=>opt(k,NAME[k],MIX[k])).join('');
 $('by').innerHTML=Object.keys(BY).map(k=>opt(k,NAME[k],BY[k])).join('');
 
+/* A row of choices is one stop for the Tab key: the choice under focus, or else the chosen one. Arrow keys move along it, and Enter or Space picks */
+export const rove=row=>{const all=[...row.querySelectorAll('button')],stop=all.find(b=>b===document.activeElement)||all.find(b=>b.matches('[aria-checked=true]'))||all[0];for(const b of all)b.tabIndex=b===stop?0:-1};
+const rowOf=e=>e.target.closest?.('[role=radiogroup]');
+$('ui').addEventListener('keydown',e=>{const row=rowOf(e),d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!row||!d||e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();
+ const all=[...row.querySelectorAll('button')],b=all[(all.indexOf(e.target.closest('button'))+d+all.length)%all.length];b.focus({preventScroll:true});b.scrollIntoView({inline:'nearest',block:'nearest'})});
+$('ui').addEventListener('focusin',e=>{const row=rowOf(e);if(row)rove(row)});
+$('ui').addEventListener('focusout',e=>{const row=rowOf(e);if(row&&!row.contains(e.relatedTarget))setTimeout(()=>rove(row))});
+
 /* make the whole interface show the current look */
 export function sync(){
  const{S}=A,t=tokens(S),R=document.documentElement.style,L=lum(t[0])>.3;R.setProperty('--g',rgb(t[0]).map(v=>Math.round(v*255)).join(' '));R.setProperty('--ink',t[7]);R.setProperty('--accent',t[4]);R.colorScheme=L?'light':'dark';$('tint').content=t[0];
  const g=L?'l':'d',held=$('themes').contains(document.activeElement)&&document.activeElement.dataset.v;$('themes').innerHTML=opt('rain','Soft rainbow',trio([THEMES.rose[g][4],THEMES.amber[g][4],THEMES.blue[g][4]]))+opt('full','True rainbow',I(SPECTRUM[g].map((c,i)=>`<path d="M${1.5+i*1.35} 18.500a${10.5-i*1.35} ${10.5-i*1.35} 0 0 1 ${21-i*2.7} 0" stroke="${c}" stroke-width="1.450" stroke-linecap="butt"/>`).join('')))+Object.entries(THEMES).map(([k,v])=>{const c=v[g]||v.d;return opt(k,v.n,trio([c[2],c[4],c[5]],c[0]))}).join('');
  if(held)$('themes').querySelector(`[data-v=${held}]`).focus({preventScroll:true});
- const on=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));
+ const on=(id,v)=>{$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));rove($(id))};
  on('themes',S.rain==='full'?'full':S.rain?'rain':S.theme);on('mix',S.mix);on('by',S.by);on('mode',S.mode);on('turn',S.n);on('pen',S.pen);
  $('b-pal').innerHTML=trio(three(stops(S,t),S.rain));$('b-rep').innerHTML=ICON[S.mode];$('b-pen').innerHTML=PENS[S.pen];
  $('ground').innerHTML=I(L?'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/>':'<circle cx="12" cy="12" r="4.300"/>'+ring(8,(i,a)=>`<path transform="rotate(${a} 12 12)" d="M12 4.200V2"/>`));$('ground').hidden=!THEMES[S.theme].l;
  tools();layGrid();place();quiet();ask()}
-export function tools(){const{S,H,all}=A;$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move===!still.matches&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);for(const i of['gif','svg','mp4','dance'])$(i).disabled=!!all}
+export function tools(){const{S,H,all}=A;$('knob').hidden=A.open!=='rep'||!S.strokes.length||!!all;$('undo').disabled=H.i<1;$('redo').disabled=H.i>=H.line.length-1;$('reset').disabled=H.move===!still.matches&&lookOf(S)===lookOf(base);$('spin').setAttribute('aria-pressed',H.move);$('many').disabled=!S.strokes.length;$('many').setAttribute('aria-pressed',!!all&&!all.to);for(const i of['gif','svg','mp4','dance'])$(i).disabled=!!all}
 
 /* u runs along the row of buttons and v away from its edge of the screen, so one outline serves both the bottom and the side */
 const MENUS=['hist','pal','rep','pen','out'];
@@ -48,7 +56,7 @@ export function place(){const{open,side}=A,o=$('wrap');o.toggleAttribute('hidden
  const p=(u,v)=>side?`${v} ${u}`:`${u} ${innerHeight-v}`,to=(u,v)=>'L'+p(u,v),arc=(q,u,v,w=1)=>`A${q} ${q} 0 0 ${w} ${p(u,v)}`;
  o.firstElementChild.setAttribute('d','M'+p(x+r,hi)+to(X-r,hi)+arc(r,X,hi-r)+(R?to(X,bv):to(X,lo+r)+arc(r,X-r,lo)+to(c+f,lo)+arc(f,c,lo-f,0)+to(c,bv))+arc(h,L?x:a,bv)+(L?to(x,hi-r):to(a,lo-f)+arc(f,a-f,lo,0)+to(x+r,lo)+arc(r,x,lo+r)+to(x,hi-r))+arc(r,x+r,hi)+'Z')}
 /* open a menu, or close it if it is the open one */
-export function show(k){const was=A.open;if(was&&$('t-'+was).contains(document.activeElement))$('b-'+was).focus({preventScroll:true});A.open=A.open===k?null:k;for(const i of MENUS){$('t-'+i).hidden=A.open!==i;$('b-'+i).setAttribute('aria-expanded',A.open===i)}if(A.open==='hist'){note(1);strip()}tools();place();quiet();ask()}
+export function show(k){const was=A.open;if(was&&($('t-'+was).contains(document.activeElement)||document.activeElement===$('knob')))$('b-'+was).focus({preventScroll:true});A.open=A.open===k?null:k;for(const i of MENUS){$('t-'+i).hidden=A.open!==i;$('b-'+i).setAttribute('aria-expanded',A.open===i)}if(A.open==='hist'){note(1);strip()}tools();place();quiet();ask()}
 /* the menus come before the buttons on the page, so a menu opened by keyboard takes the focus. A click from a key has no detail */
 for(const i of MENUS)$('b-'+i).addEventListener('click',e=>{show(i);if(A.open&&e.isTrusted&&!e.detail){const t=$('t-'+i);(t.querySelector('[aria-checked=true]')||t.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})}});
 for(const i of['spin','dice','many'])$(i).addEventListener('click',()=>{if(A.open)show(A.open)});

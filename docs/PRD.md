@@ -112,7 +112,8 @@ The app checks this again whenever the size changes. All eight buttons fit in on
 | Control or Command and scroll | The camera, for a mouse with a wheel |
 | Plus, minus and 0 | Closer, back, and the whole piece |
 | Drag the ring | Distance is size, angle is twist. The ring shows only while the repeat menu is open, and always sits clear of the menu |
-| Arrow keys, while the repeat menu is open | Up and down for size, left and right for twist |
+| Arrow keys, with the ring's handle selected | Up and down for size, left and right for twist. Tab reaches the handle after the repeat menu, and dragging it selects it too |
+| Arrow keys, in a row of choices | Move along the row. Enter or Space picks |
 | Command or Control Z, with Shift to redo | Undo or redo |
 | Escape | Close the menu, or leave the all-styles view |
 
@@ -129,7 +130,7 @@ Size and twist are remembered separately for each style.
 Apart from the title, nothing on the main screen uses words. Names appear only as labels:
 - **Mouse or trackpad:** rest on a button for 0.45 s.
 - **Touch:** hold for 0.42 s. A hold shows the name and does **not** press the button. The label stays 0.9 s after the finger lifts.
-- **Keyboard and screen readers:** every control has a proper name. Focus shows the label. A menu opened by keyboard takes the focus, and Escape gives it back to its button.
+- **Keyboard and screen readers:** every control has a proper name. Focus shows the label, and an outline that stands clear of the art. The buttons do not fade while one has the keyboard's focus. Each row of choices is one Tab stop. A menu opened by keyboard takes the focus, and Escape gives it back to its button.
 
 ## 6. See every style
 
@@ -182,7 +183,7 @@ Exact values are in `web/shared/design.json`: `themes`, `rainbow`, `spectrum`.
 | MP4 | 1,280 | 1,920 | 2,560 |
 
 - Progress on a GIF or video shows as a fill sweeping around its button.
-- Success glows and failure shakes. Announce both to screen readers.
+- Success glows and failure shakes. With Reduce Motion on, the button holds still instead: filled for success, struck through for failure. Announce both to screen readers.
 - Prototype GIFs ran from 2 to 8 MB. The rainbow bloom is the largest because its colors take seven rounds to repeat.
 
 On a touch screen, offer the file through the system share sheet when `navigator.canShare({files})` allows it. Everywhere else, download it, because a computer's share sheet may have no way to save a file. If neither works, show the picture full screen to press and hold. If a slow GIF or video outlasts the tap's permission to share, show it, and a tap on it opens the share sheet. Safari has [dropped its save-to-Photos option for images before](https://developer.apple.com/forums/thread/729782), so check this on a real iPhone.

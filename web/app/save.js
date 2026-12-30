@@ -9,6 +9,7 @@ import{toSVG}from'../draw/svg.js';
 import{A,$,art,lookOf}from'./state.js';
 import{run,finished}from'./stage.js';
 import{boxes,tile,sheet}from'./overview.js';
+import{rove}from'./menus.js';
 
 const say=(b,good,t)=>{$('say').textContent=t;b.classList.remove('good','bad');void b.offsetWidth;b.classList.add(good?'good':'bad')};
 const need=b=>A.S.strokes.length||(say(b,0,'Draw something first'),0);
@@ -36,7 +37,7 @@ addEventListener('keydown',e=>{if(!shown)return;if(e.key==='Escape'){e.stopImmed
 
 /* small, medium or large, remembered from last time */
 const KEY='thallo:size';let size=1;try{const v=localStorage.getItem(KEY);if(v in SAVING.photo)size=+v}catch{}
-const mark=()=>$('size').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.v===size));mark();
+const mark=()=>$('size').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.v===size));mark();rove($('size'));
 $('size').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;size=+b.dataset.v;mark();try{localStorage.setItem(KEY,size)}catch{}});
 
 /* ---------- Still pictures */

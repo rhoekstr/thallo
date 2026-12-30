@@ -22,7 +22,7 @@ The engine is in `web/engine/`. It is pure math, with no screen or browser calls
 | `M`, `half` | The middle of the drawing, and its radius around that middle |
 | `lines` | Evenly spaced points, used by the styles that bend space |
 
-If any stroke is closed, closed strokes fill and open ones are drawn as veins. If none is closed, every stroke can fill.
+If any stroke is closed, closed strokes fill and open ones are drawn as veins. If none is closed, every stroke can fill. If every stroke that would fill is nearly straight (narrower than 0.025, and than a fifth of its length), filling would show nothing, so the drawing uses the thin line instead. The prototype leaves it blank. Edge of edges still fills, since it makes its own shape.
 
 ## Scenes
 

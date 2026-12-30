@@ -5,7 +5,7 @@ import{A,$,art,lookOf,save}from'./state.js';
 import{ask,settle,finished}from'./stage.js';
 import{leave}from'./overview.js';
 import{goHome}from'./camera.js';
-import{sync,tools,place,look}from'./menus.js';
+import{sync,tools,place,look,rove}from'./menus.js';
 
 let timer;
 export function keep(){const{H,S}=A,used=new Set(H.line.map(e=>e.id));for(const k in H.shapes)if(!used.has(+k)&&+k!==S.id)delete H.shapes[k];save();tools()}
@@ -29,7 +29,7 @@ export function strip(){ /* one small picture for each look tried on this drawin
  const{S,H}=A,box=$('strip'),looks=S.strokes.length&&A.from===null?H.shapes[S.id]?.looks||[]:[],now=lookOf(S),mine=++job,todo=[];box.hidden=!looks.length;
  const held=[...box.children].indexOf(document.activeElement);
  box.replaceChildren(...looks.map((l,i)=>{const b=document.createElement('button'),k=S.id+l;let c=thumbs.get(k);if(!c){c=document.createElement('canvas');thumbs.set(k,c);todo.push([c,S.id,l])}b.append(c);b.setAttribute('role','radio');b.setAttribute('aria-label','Picture '+(i+1));b.setAttribute('aria-checked',l===now);b.addEventListener('click',()=>look(JSON.parse(l)));return b}));
- if(held>=0)box.children[held]?.focus({preventScroll:true});
+ if(held>=0)box.children[held]?.focus({preventScroll:true});rove(box);
  box.querySelector('[aria-checked=true]')?.scrollIntoView({inline:'nearest',block:'nearest'});place();
  const next=()=>{const t=todo.pop();if(!t)return;if(mine!==job||!A.H.shapes[t[1]]){for(const u of[t,...todo])thumbs.delete(u[1]+u[2]);return}thumb(...t);setTimeout(next)};setTimeout(next);
  if(thumbs.size>240)for(const k of[...thumbs.keys()].slice(0,80))thumbs.delete(k)}
