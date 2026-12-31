@@ -8,29 +8,29 @@ Draw something and watch it bloom. Thallo is a free drawing toy: one line grows 
 
 - Nine ways to repeat a drawing, from a spiral bloom to a kaleidoscope, a sunflower and an infinite disk.
 - Save what you made as a JPEG, GIF, SVG or MP4, still or moving.
-- It works offline and installs to a home screen. There is no account, no tracking and no request to anyone else's server.
+- It works offline, installs to a home screen, and keeps your drawings on your device. No account or tracking.
 
 ## Run it
 
-There is nothing to install or build. You need Python for a local server, and Node 22 or later for the tests.
+Thallo runs straight from its source files. Python gives you a local server, and Node 22 or later runs the tests.
 
 ```
 python3 -m http.server 8000 --directory web
 ```
 
-Then open http://localhost:8000. Opening `web/index.html` as a file does not work, because browsers only load modules from a server.
+Then open http://localhost:8000. Browsers load the app's modules from a server.
 
 ```
 node --test tests/*.mjs
 ```
 
-After changing anything in `web/`, run `node tools/stamp.mjs`. It updates the list of files that offline copies use, and a test fails without it.
+After changing anything in `web/`, run `node tools/stamp.mjs`. It updates the list of files that offline copies use, and a test checks it.
 
 ## Find your way around
 
 | Folder | What is in it |
 | --- | --- |
-| `web/engine/` | The math that turns a drawing into a pattern. No browser calls |
+| `web/engine/` | The math that turns a drawing into a pattern, as pure functions |
 | `web/draw/` | Turns a pattern into canvas, SVG or video |
 | `web/app/` | Buttons, gestures, history and saving |
 | `web/shared/` | Colors, timing, names and starter shapes, as plain data |
